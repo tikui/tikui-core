@@ -54,7 +54,7 @@
     "pug": "3.0.4",
     "pug-multiple-basedirs-plugin": "0.1.5",
     "reload": "3.4.3",
-    "rimraf": "6.1.4"
+    "rimraf": "6.1.5"
   },
   "peerDependencies": {
     "sass": ">=1.45.0 <2.0.0"
