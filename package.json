@@ -57,7 +57,7 @@
     "rimraf": "6.1.5"
   },
   "peerDependencies": {
-    "sass": ">=1.45.0 <2.0.0"
+    "sass": ">=1.45.0 <3.0.0"
   },
   "devDependencies": {
     "@types/cors": "2.8.19",
@@ -68,13 +68,18 @@
     "@types/pug": "2.0.10",
     "@vitest/coverage-v8": "5.1.2",
     "cypress": "16.6.0",
-    "sass": "1.109.0",
+    "sass": "2.2.0",
     "start-server-and-test": "3.0.13",
-    "tikuidoc-tikui": "10.0.0",
+    "tikuidoc-tikui": "10.1.0",
     "ts-node": "10.9.2",
     "tsdown": "0.23.10",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "vite": {
+      "sass": "$sass"
+    }
   },
   "bin": {
     "tikui-core": "./dist/tikui-core.js"
