@@ -1,18 +1,22 @@
 import escapeHtml from 'escape-html';
 import { htmlToPug } from '@johnsoncodehk/html2pug';
+import type { CodeLanguage, CodeLanguages } from './CodeLanguages';
 
-interface CodeExampleProperties {
-  html: string;
-  pug: string;
+type CodeExampleProperties = Record<CodeLanguage, string>;
+
+export interface CodeBlock {
+  language: CodeLanguage;
+  code: string;
+  raw: string;
 }
 
+const escapeCode = (raw: string): string => escapeHtml(raw).trim();
+
 export class CodeExample {
-  readonly #html: string;
-  readonly #pug: string;
+  readonly #raw: CodeExampleProperties;
 
   constructor({ html, pug }: CodeExampleProperties) {
-    this.#html = html;
-    this.#pug = pug;
+    this.#raw = { html, pug };
   }
 
   static of(properties: CodeExampleProperties): CodeExample {
@@ -24,18 +28,26 @@ export class CodeExample {
   }
 
   get html(): string {
-    return this.#html;
+    return this.#raw.html;
   }
 
   get pug(): string {
-    return this.#pug;
+    return this.#raw.pug;
   }
 
   get escapedHtml(): string {
-    return escapeHtml(this.#html).trim();
+    return escapeCode(this.html);
   }
 
   get escapedPug(): string {
-    return escapeHtml(this.#pug).trim();
+    return escapeCode(this.pug);
+  }
+
+  blocks(languages: CodeLanguages): CodeBlock[] {
+    return languages.map((language) => ({
+      language,
+      code: escapeCode(this.#raw[language]),
+      raw: this.#raw[language],
+    }));
   }
 }

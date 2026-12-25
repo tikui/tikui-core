@@ -18,6 +18,7 @@ describe('TikuiConfig', () => {
     expect(config.reloadPort).toBe(3030);
     expect(config.exposedResources).toEqual([]);
     expect(config.verbose).toBe(false);
+    expect(config.codeLanguages.map((language) => language)).toEqual(['html', 'pug']);
   });
 
   it('should be configurable', () => {
@@ -31,6 +32,7 @@ describe('TikuiConfig', () => {
       reloadPort: 3206,
       expose: { 'exposition/assets': 'exposed' },
       verbose: true,
+      codeLanguages: ['html'],
     });
 
     expect(config.documentation.orElse('')).toBe('tikui');
@@ -41,6 +43,11 @@ describe('TikuiConfig', () => {
     expect(config.reloadPort).toBe(3206);
     expect(config.exposedResources).toEqual([{ from: path.resolve(project, 'exposition', 'assets'), to: 'exposed', type: 'copy' }]);
     expect(config.verbose).toBe(true);
+    expect(config.codeLanguages.map((language) => language)).toEqual(['html']);
+  });
+
+  it('should fail on an unknown code language', () => {
+    expect(() => TikuiConfig.of({ project, codeLanguages: ['tsx'] })).toThrow('Unknown codeLanguages: tsx. Available languages: html, pug.');
   });
 
   it('should resolve a relative project', () => {

@@ -36,6 +36,23 @@ The available commands are:
 - `npx tikui-core preview`: serve the built documentation.
 - `npx tikui-core clear`: remove the cache used by `serve` (`.tikui-cache` by default, or the `cache` directory of `tikuiconfig.json`), for instance when a removed Sass file is still served.
 
+### Languages of the code block
+
+The code block of a documented component shows its code in several languages. Choose them, in the order they are shown, with `codeLanguages` in `tikuiconfig.json`:
+
+```json
+{
+  "documentation": "tikui",
+  "codeLanguages": ["html"]
+}
+```
+
+The available languages are `html` and `pug`, both built from the rendered HTML. They are the languages shown in the code block, whatever the template engine of the project.
+
+Without `codeLanguages`, every available language is shown, including those added in later versions. Define it to keep the same blocks when upgrading.
+
+`codeLanguages` needs `tikuidoc-tikui` 10.2.0 or later: older versions ignore it and always show the HTML and Pug blocks. A custom documentation receives the blocks in the `codeBlocks` variable of `part/code.pug`, a list of `{ language, code, raw }` where `code` is escaped.
+
 ## Development
 
 ### Install

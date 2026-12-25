@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { provideTikui } from '#core/tikui/TikuiProvider';
-import { fakeTikuiConfig } from '../../../../TikuiFixture';
+import { fakeTikuiConfig, provideProject } from '../../../../TikuiFixture';
 import { componentDoc } from '#core/tikui/primary/filters/ComponentDoc';
 
 describe('ComponentDoc', () => {
@@ -20,5 +20,13 @@ describe('ComponentDoc', () => {
     expect(result).toContain('1024');
     expect(result).toContain('button.render.html');
     expect(result).toContain('&lt;button class=&quot;tikui-button&quot;&gt;Button&lt;/button&gt;');
+  });
+  it('Should only show the configured code languages', () => {
+    provideProject('test/component/faketikui', { documentation: 'tikui', codeLanguages: ['html'] });
+
+    const result = componentDoc('## Button', {filename: 'test/unit/fixtures/button/button.md'});
+
+    expect(result).toContain('language-html');
+    expect(result).not.toContain('language-pug');
   });
 });

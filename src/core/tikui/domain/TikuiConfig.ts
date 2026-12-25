@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { Optional } from '#generic/functional/Optional';
+import { CodeLanguages } from './CodeLanguages';
 import type { PublicResource } from './PublicResource';
 
 export interface TikuiConfigProperties {
@@ -12,6 +13,7 @@ export interface TikuiConfigProperties {
   port?: number;
   reloadPort?: number;
   verbose?: boolean;
+  codeLanguages?: string[];
 }
 
 export class TikuiConfig {
@@ -24,6 +26,7 @@ export class TikuiConfig {
   readonly #port: number;
   readonly #reloadPort: number;
   readonly #verbose: boolean;
+  readonly #codeLanguages: CodeLanguages;
 
   constructor({
     project,
@@ -35,6 +38,7 @@ export class TikuiConfig {
     port = 3000,
     reloadPort = 3030,
     verbose = false,
+    codeLanguages,
   }: TikuiConfigProperties) {
     this.#project = path.resolve(project);
     this.#documentation = Optional.ofUndefinable(documentation);
@@ -45,6 +49,9 @@ export class TikuiConfig {
     this.#port = port;
     this.#reloadPort = reloadPort;
     this.#verbose = verbose;
+    this.#codeLanguages = Optional.ofUndefinable(codeLanguages)
+      .map((names) => CodeLanguages.of(names).orThrow())
+      .orElseGet(() => CodeLanguages.all());
   }
 
   static of(properties: TikuiConfigProperties): TikuiConfig {
@@ -89,6 +96,10 @@ export class TikuiConfig {
 
   get verbose(): boolean {
     return this.#verbose;
+  }
+
+  get codeLanguages(): CodeLanguages {
+    return this.#codeLanguages;
   }
 
   #inProject(relativePath: string): string {

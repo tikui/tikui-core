@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import path from 'node:path';
 import { componentDocumentation, documentationUtils, templateDocumentation, type DocumentationParts } from '#core/tikui/domain/Documentation';
+import { CodeLanguages } from '#core/tikui/domain/CodeLanguages';
 import { Result } from '#generic/functional/Result';
 import type { Renderer } from '#core/tikui/domain/Renderer';
 
@@ -39,22 +40,31 @@ describe('Documentation', () => {
   });
 
   it('should give the escaped and raw code example', () => {
-    expect(componentDocumentation(docUtils, parts)('# Button', { filename: button, height: '300' }))
+    expect(componentDocumentation(docUtils, parts, CodeLanguages.all())('# Button', { filename: button, height: '300' }))
       .toBe('component[<h1 id="button">Button</h1>\n|iframe([[TIKUI_BASEPATH]]button/button.render.html, 300)|code(&lt;b&gt;Bold&lt;/b&gt;, b Bold, <b>Bold</b>, \nb Bold)]');
   });
 
+  it('should give the code blocks of the chosen languages', () => {
+    const blocksParts: DocumentationParts = { ...parts, code: ({ codeBlocks }) => JSON.stringify(codeBlocks) };
+    const languages = CodeLanguages.of(['html']).orThrow();
+    const block = '[{"language":"html","code":"&lt;b&gt;Bold&lt;/b&gt;","raw":"<b>Bold</b>"}]';
+
+    expect(componentDocumentation(docUtils, blocksParts, languages)('', { filename: button })).toContain(`|${block}]`);
+    expect(templateDocumentation(docUtils, blocksParts, languages)('', { filename: button })).toContain(`|${block}]`);
+  });
+
   it('should render components with a default height', () => {
-    expect(componentDocumentation(docUtils, parts)('', { filename: button })).toContain('iframe([[TIKUI_BASEPATH]]button/button.render.html, 150)');
+    expect(componentDocumentation(docUtils, parts, CodeLanguages.all())('', { filename: button })).toContain('iframe([[TIKUI_BASEPATH]]button/button.render.html, 150)');
   });
 
   it('should render templates with a link', () => {
-    expect(templateDocumentation(docUtils, parts)('', { filename: button })).toContain('link([[TIKUI_BASEPATH]]button/button.render.html)');
+    expect(templateDocumentation(docUtils, parts, CodeLanguages.all())('', { filename: button })).toContain('link([[TIKUI_BASEPATH]]button/button.render.html)');
   });
 
   it('should ask for missing files', () => {
     const missing = path.resolve(fixtures, 'missing', 'missing.md');
 
-    const documentation = templateDocumentation(docUtils, parts)('', { filename: missing });
+    const documentation = templateDocumentation(docUtils, parts, CodeLanguages.all())('', { filename: missing });
 
     expect(documentation).toContain(`Please provide a render file: ${path.resolve(fixtures, 'missing', 'missing.render.pug')}`);
     expect(documentation).toContain(`Please provide a code file: ${path.resolve(fixtures, 'missing', 'missing.code.pug')}`);
@@ -63,7 +73,7 @@ describe('Documentation', () => {
   it('should fail when the code example does not render', () => {
     const failing = documentationUtils(renderer(Result.error(new Error('Broken code'))), fixtures);
 
-    expect(() => componentDocumentation(failing, parts)('', { filename: button })).toThrow('Broken code');
+    expect(() => componentDocumentation(failing, parts, CodeLanguages.all())('', { filename: button })).toThrow('Broken code');
   });
 
   describe('Markdown', () => {

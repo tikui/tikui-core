@@ -4,7 +4,8 @@ import escapeHtml from 'escape-html';
 import { existingFile } from '#generic/file/FileUtil';
 import { toPosixPath } from '#generic/file/PathUtil';
 import { linkTo } from './PageRenderer';
-import { CodeExample } from './CodeExample';
+import { CodeExample, type CodeBlock } from './CodeExample';
+import type { CodeLanguages } from './CodeLanguages';
 import type { Renderer } from './Renderer';
 
 export interface ComponentOptions {
@@ -30,7 +31,7 @@ export interface DocumentationParts {
   template: (variables: { markdown: string; render: string; code: string }) => string;
   componentRender: (variables: { src: string; height: string }) => string;
   templateRender: (variables: { src: string }) => string;
-  code: (variables: { htmlCode: string; pugCode: string; htmlRaw: string; pugRaw: string }) => string;
+  code: (variables: { codeBlocks: CodeBlock[]; htmlCode: string; pugCode: string; htmlRaw: string; pugRaw: string }) => string;
 }
 
 const DEFAULT_HEIGHT = '150';
@@ -75,28 +76,29 @@ export const documentationUtils = (renderer: Renderer, sourceDir: string) => (ma
 
 type DocUtilsOf = (markdown: string, filename: string) => DocUtils;
 
-const themeCode = (parts: DocumentationParts): Code => (example) => parts.code({
+const themeCode = (parts: DocumentationParts, languages: CodeLanguages): Code => (example) => parts.code({
+  codeBlocks: example.blocks(languages),
   htmlCode: example.escapedHtml,
   pugCode: example.escapedPug,
   htmlRaw: example.html,
   pugRaw: example.pug,
 });
 
-export const componentDocumentation = (docUtils: DocUtilsOf, parts: DocumentationParts) => (markdown: string, options: ComponentOptions): string => {
+export const componentDocumentation = (docUtils: DocUtilsOf, parts: DocumentationParts, languages: CodeLanguages) => (markdown: string, options: ComponentOptions): string => {
   const utils = docUtils(markdown, options.filename);
   const height = options.height || DEFAULT_HEIGHT;
   return parts.component({
     markdown: utils.markdown(),
     render: utils.render((src) => parts.componentRender({ src, height })),
-    code: utils.code(themeCode(parts)),
+    code: utils.code(themeCode(parts, languages)),
   });
 };
 
-export const templateDocumentation = (docUtils: DocUtilsOf, parts: DocumentationParts) => (markdown: string, options: TemplateOptions): string => {
+export const templateDocumentation = (docUtils: DocUtilsOf, parts: DocumentationParts, languages: CodeLanguages) => (markdown: string, options: TemplateOptions): string => {
   const utils = docUtils(markdown, options.filename);
   return parts.template({
     markdown: utils.markdown(),
     render: utils.render((src) => parts.templateRender({ src })),
-    code: utils.code(themeCode(parts)),
+    code: utils.code(themeCode(parts, languages)),
   });
 };
