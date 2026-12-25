@@ -1,5 +1,6 @@
-import { templateDocumentation } from '../../domain/Documentation';
+import { templateDocumentation, type TemplateOptions } from '../../domain/Documentation';
+import { inject } from '../../injections';
+import { DOCUMENTATION_PARTS } from '../../TikuiKeys';
 import { docUtils } from './DocUtils';
-import * as documentationTemplates from './DocumentationTemplates';
 
-export const templateDoc = templateDocumentation(docUtils, documentationTemplates);
+export const templateDoc = (markdown: string, options: TemplateOptions): string => templateDocumentation(docUtils, inject(DOCUMENTATION_PARTS))(markdown, options);

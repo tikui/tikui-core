@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import path from 'node:path';
-import fs from 'node:fs';
-import os from 'node:os';
 import { pugRenderer } from '#core/tikui/secondary/pug/PugRenderer';
+import { temporaryProject } from '../../../../TikuiFixture';
 import type { TemplateHelpers } from '#core/tikui/domain/Renderer';
 
 const fixtures = path.resolve('test', 'unit', 'fixtures');
@@ -14,12 +13,7 @@ const helpers: TemplateHelpers = {
   reload: () => '<script></script>',
 };
 
-const temporaryPug = (content: string): string => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tikui-pug-'));
-  const file = path.join(directory, 'page.pug');
-  fs.writeFileSync(file, content);
-  return file;
-};
+const temporaryPug = (content: string): string => path.join(temporaryProject({ 'page.pug': content }), 'page.pug');
 
 describe('Pug renderer', () => {
   it('should turn every Pug file into an HTML page', () => {

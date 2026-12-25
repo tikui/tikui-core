@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { code, component, componentRender, template, templateRender } from '#core/tikui/primary/filters/DocumentationTemplates';
+import path from 'node:path';
+import { pugDocumentationParts } from '#core/tikui/secondary/pug/PugDocumentationParts';
 
-describe('Documentation Templates', () => {
+describe('PugDocumentationParts', () => {
+  const { code, component, componentRender, template, templateRender } = pugDocumentationParts(path.resolve('node_modules', 'tikuidoc-tikui'));
+
   it('Should compile component', () => {
     const result = component({code: 'Code', markdown: 'Markdown', render: 'Render'});
     expect(result).toContain('Code');

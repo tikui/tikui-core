@@ -1,9 +1,10 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { provideTikui } from '#core/tikui/TikuiProvider';
+import { fakeTikuiConfig } from '../../../../TikuiFixture';
 import { componentDoc } from '#core/tikui/primary/filters/ComponentDoc';
 
 describe('ComponentDoc', () => {
-  beforeEach(() => provideTikui());
+  beforeEach(() => provideTikui(fakeTikuiConfig()));
 
   it('Should render documentation component without files', () => {
     const result = componentDoc('## Markdown', {filename: 'test/unit/fixtures/unexisting/unexisting.md', height: '1024'});
