@@ -27,8 +27,13 @@ describe('PugDocumentationParts', () => {
     expect(result).toContain('/path/to/template');
   });
   it('Should compile code', () => {
-    const result = code({htmlCode: 'HTML example', pugCode: 'pug example', htmlRaw: 'HTML raw example', pugRaw: 'pug raw example'});
+    const result = code({
+      codeBlocks: [{language: 'html', code: 'HTML example', raw: 'HTML raw example'}],
+      htmlCode: 'legacy HTML', pugCode: 'legacy pug', htmlRaw: 'legacy HTML raw', pugRaw: 'legacy pug raw',
+    });
+    expect(result).toContain('language-html');
     expect(result).toContain('HTML example');
-    expect(result).toContain('pug example');
+    expect(result).toContain('HTML raw example');
+    expect(result).not.toContain('legacy');
   });
 });
