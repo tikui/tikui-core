@@ -4,17 +4,19 @@ import concurrently, { CloseEvent, ConcurrentlyCommandInput } from 'concurrently
 import path from 'node:path';
 import { rimrafSync } from 'rimraf';
 import { Command } from 'commander';
-import { projectCache, projectDist, projectNodeModules, projectSrc } from '../../project/TikuiLoader';
 import fs from 'node:fs';
+import { currentTikuiConfig } from '../../secondary/config/TikuiConfigLoader';
+
+const config = currentTikuiConfig();
 
 const BUILD_DIR = path.resolve(import.meta.dirname, '..', 'dist');
 
-const SASS_CACHE = `npx sass "${projectSrc}":"${projectCache}" -s expanded --watch`;
+const SASS_CACHE = `npx sass "${config.src}":"${config.cache}" -s expanded --watch`;
 const SASS_CACHE_ENV = {
-  SASS_PATH: [projectNodeModules, process.env.SASS_PATH].filter(Boolean).join(path.delimiter),
+  SASS_PATH: [config.nodeModules, process.env.SASS_PATH].filter(Boolean).join(path.delimiter),
 };
 const EXPRESS_SERVE = `node "${path.resolve(BUILD_DIR, 'express.js')}"`;
-const SASS_BUILD = `npx sass -I "${projectNodeModules}" "${projectSrc}":"${projectDist}" -s compressed --source-map --embed-sources`;
+const SASS_BUILD = `npx sass -I "${config.nodeModules}" "${config.src}":"${config.dist}" -s compressed --source-map --embed-sources`;
 const ASSETS_BUILD = `node "${path.resolve(BUILD_DIR, 'assets-build.js')}"`;
 const PAGES_BUILD = `node "${path.resolve(BUILD_DIR, 'pages-build.js')}"`;
 const EXPRESS_PREVIEW = `node "${path.resolve(BUILD_DIR, 'preview.js')}"`;
@@ -47,9 +49,9 @@ const preview = launchFor('Preview', { command: EXPRESS_PREVIEW, name: 'express'
 const ordered = (...commands: string[]) => commands.join(' && ');
 
 const build = () => {
-  console.log(`Building on ${projectDist} directory.`);
-  rimrafSync(projectDist);
-  fs.mkdirSync(projectDist, {
+  console.log(`Building on ${config.dist} directory.`);
+  rimrafSync(config.dist);
+  fs.mkdirSync(config.dist, {
     recursive: true,
   });
   const { result } = concurrently([
@@ -66,8 +68,8 @@ const build = () => {
 };
 
 const clear = () => {
-  console.log(`Clearing ${projectCache} directory.`);
-  rimrafSync(projectCache);
+  console.log(`Clearing ${config.cache} directory.`);
+  rimrafSync(config.cache);
 };
 
 const program = new Command();

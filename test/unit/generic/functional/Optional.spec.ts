@@ -2,6 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { Optional } from '#generic/functional/Optional';
 
 describe('Optional', () => {
+  it('should be only be empty for undefined when built from an undefinable value', () => {
+    expect(Optional.ofUndefinable('value').orElse('')).toBe('value');
+    expect(Optional.ofUndefinable(undefined).isEmpty()).toBe(true);
+    expect(Optional.ofUndefinable(null).isPresent()).toBe(true);
+  });
+
   describe('Empty', () => {
     const empty = Optional.empty<string>();
 

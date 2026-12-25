@@ -7,6 +7,10 @@ export abstract class Optional<Value> {
     return new ValuatedOptional(value);
   }
 
+  static ofUndefinable<Value>(value: Value | undefined): Optional<Value> {
+    return value === undefined ? Optional.empty() : Optional.of(value);
+  }
+
   abstract map<Output>(mapper: (value: Value) => Output): Optional<Output>;
   abstract flatMap<Output>(mapper: (value: Value) => Optional<Output>): Optional<Output>;
   abstract filter(predicate: (value: Value) => boolean): Optional<Value>;

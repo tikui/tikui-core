@@ -1,13 +1,15 @@
+import type { Server } from 'node:http';
 import express from 'express';
 import cors from 'cors';
-import {port, projectDist} from '../../project/TikuiLoader';
+import { inject } from '../../injections';
+import { TIKUI_CONFIG } from '../../TikuiKeys';
 
-const app = express();
+export const preview = (): Server => {
+  const { dist, port } = inject(TIKUI_CONFIG);
+  const app = express();
 
-app.use(cors());
+  app.use(cors());
+  app.use('/', express.static(dist));
 
-// Serve dist directory
-app.use('/', express.static(projectDist));
-
-// Create server
-app.listen(port, () => console.log(`Styles are available at http://localhost:${port}/`));
+  return app.listen(port, () => console.log(`Styles are available at http://localhost:${port}/`));
+};

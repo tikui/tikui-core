@@ -1,9 +1,10 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { provideTikui } from '#core/tikui/TikuiProvider';
+import { fakeTikuiConfig } from '../../../../TikuiFixture';
 import { templateDoc } from '#core/tikui/primary/filters/TemplateDoc';
 
 describe('TemplateDoc', () => {
-  beforeEach(() => provideTikui());
+  beforeEach(() => provideTikui(fakeTikuiConfig()));
 
   it('Should render documentation template without files', () => {
     const result = templateDoc('## Markdown', {filename: 'test/unit/fixtures/unexisting/unexisting.md'});

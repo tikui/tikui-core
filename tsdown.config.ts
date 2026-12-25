@@ -3,10 +3,10 @@ import { defineConfig } from 'tsdown';
 export default defineConfig({
   entry: {
     'tikui-core': 'src/core/tikui/primary/cli/TikuiCli.ts',
-    'express': 'src/core/tikui/primary/serve/Serve.ts',
-    'preview': 'src/core/tikui/primary/preview/Preview.ts',
-    'assets-build': 'src/core/tikui/primary/build/AssetsBuild.ts',
-    'pages-build': 'src/core/tikui/primary/build/PagesBuild.ts',
+    'express': 'src/core/tikui/primary/launcher/ServeLauncher.ts',
+    'preview': 'src/core/tikui/primary/launcher/PreviewLauncher.ts',
+    'assets-build': 'src/core/tikui/primary/launcher/AssetsBuildLauncher.ts',
+    'pages-build': 'src/core/tikui/primary/launcher/PagesBuildLauncher.ts',
   },
   format: 'esm',
   platform: 'node',

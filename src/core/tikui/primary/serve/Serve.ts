@@ -1,119 +1,51 @@
-import express, { NextFunction, Request, Response } from 'express';
-import watch from 'node-watch';
-import path from 'node:path';
 import fs from 'node:fs';
-import cors from 'cors';
-import { onLibResources } from '../../project/LibResources';
-import { port, projectCache, projectSrc, reloadPort } from '../../project/TikuiLoader';
-import { onDocResources, sassRender } from '../../project/DocResources';
-import { onExposedResources } from '../../project/ExposedResources';
-import { provideTikui } from '../../TikuiProvider';
-import { inject } from '../../injections';
-import { RENDERER } from '../../TikuiKeys';
-import { pageRenderer } from '../../domain/PageRenderer';
-import { templateHelpers } from '../filters/TemplateHelpers';
-import { existingFile } from '#generic/file/FileUtil';
+import type { Express } from 'express';
+import watch from 'node-watch';
 import reload from 'reload';
+import type { TikuiConfig } from '../../domain/TikuiConfig';
+import { inject } from '../../injections';
+import { TIKUI_CONFIG } from '../../TikuiKeys';
+import { serveApp } from './ServeApp';
 
-provideTikui();
-const renderer = inject(RENDERER);
+type Close = () => Promise<void>;
 
-const app = express();
-
-app.use(cors());
-
-// Set views to source files
-app.set('views', projectSrc);
-
-// Create path
-if (!fs.existsSync(projectCache)) {
-  fs.mkdirSync(projectCache, {recursive: true});
+export interface TikuiServer {
+  close: Close;
 }
 
-const toHtml = pageRenderer(renderer, projectSrc, templateHelpers(true));
+const SASS_SOURCE = /^(.+).scss$/;
 
-// Compiled resources
-const renderPage = (res: Response, next: NextFunction) => (html: string) => {
-  const page = existingFile(path.resolve(projectSrc, renderer.pageOf(html)));
-  page.ifPresent((file) => res.send(toHtml(file).orThrow()));
-  page.ifAbsent(next);
-};
-
-app.use(/^\/$/, (_, res: Response, next: NextFunction) => {
-  renderPage(res, next)('index.html');
-});
-
-app.use(/^(.+)\/$/, (req: Request, res: Response, next: NextFunction) => {
-  const uri = req.baseUrl.replace(/^\/(.+)$/, '$1/index.html');
-  renderPage(res, next)(uri);
-});
-
-app.use(/^\/(.+).html$/, (req: Request, res: Response, next: NextFunction) => {
-  const uri = req.baseUrl.replace(/^\/(.+).html$/, '$1.html');
-  renderPage(res, next)(uri);
-});
-
-app.use(/^\/(.+).css$/, (req: Request, res: Response, next: NextFunction) => {
-  const cssUri = req.baseUrl.replace(/^\/(.+).css/, '$1.css');
-  const cssCacheUrl = path.resolve(projectCache, cssUri);
-  if (!fs.existsSync(cssCacheUrl)) {
-    return next();
-  }
-  res.set('Content-Type', 'text/css');
-  res.send(fs.readFileSync(cssCacheUrl));
-});
-
-// Public resources
-app.use('/', express.static(projectSrc));
-
-onLibResources((absoluteFrom, relativeTo) => app.use(
-  `/${relativeTo}`,
-  express.static(absoluteFrom),
-));
-
-onDocResources((absoluteFrom, relativeTo, type) => {
-  const uriTo = `/${relativeTo}`;
-  switch (type) {
-    case 'copy':
-      app.use(
-        uriTo,
-        express.static(absoluteFrom),
-      );
-      break;
-    case 'scss':
-      app.use(
-        uriTo,
-        (_, res: Response) => {
-          res.set('Content-Type', 'text/css');
-          res.send(sassRender(absoluteFrom));
-        }
-      );
-      break;
-  }
-});
-
-onExposedResources((absoluteFrom, relativeTo) => app.use(
-  `/${relativeTo}`,
-  express.static(absoluteFrom),
-));
-
-// Create server
-app.listen(port, () => console.log(`Styles are available at http://localhost:${port}/`));
-
-// Watch on page and css files
-reload(app, {
-  port: reloadPort,
-}).then((reloadReturned) => {
-  watch([
-    projectSrc,
-    projectCache,
-  ], {
-    recursive: true
-  }, (_, name) => {
-    if (typeof name === 'string' && !name.match(/^(.+).scss$/)) {
-      reloadReturned.reload();
+const startReload = async (app: Express, { src, cache, reloadPort }: TikuiConfig): Promise<Close> => {
+  const reloadServer = await reload(app, { port: reloadPort });
+  const watcher = watch([src, cache], { recursive: true }, (_, name) => {
+    if (typeof name === 'string' && !name.match(SASS_SOURCE)) {
+      reloadServer.reload();
     }
   });
-}).catch((err: unknown) => {
-  console.error('Reload could not start, could not start Tikui app', err);
-});
+
+  return async () => {
+    watcher.close();
+    await reloadServer.closeServer();
+  };
+};
+
+export const serve = async (): Promise<TikuiServer> => {
+  const config = inject(TIKUI_CONFIG);
+  const { cache, port } = config;
+  fs.mkdirSync(cache, { recursive: true });
+
+  const app = serveApp();
+  const server = app.listen(port, () => console.log(`Styles are available at http://localhost:${port}/`));
+  const closeReload = await startReload(app, config).catch((error: unknown): Close => {
+    console.error('Reload could not start, could not start Tikui app', error);
+    return () => Promise.resolve();
+  });
+
+  return {
+    close: async () => {
+      await closeReload();
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+};

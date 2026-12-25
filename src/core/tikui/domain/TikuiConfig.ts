@@ -1,0 +1,97 @@
+import path from 'node:path';
+import { Optional } from '#generic/functional/Optional';
+import type { PublicResource } from './PublicResource';
+
+export interface TikuiConfigProperties {
+  project: string;
+  documentation?: string;
+  src?: string;
+  dist?: string;
+  cache?: string;
+  expose?: Record<string, string>;
+  port?: number;
+  reloadPort?: number;
+  verbose?: boolean;
+}
+
+export class TikuiConfig {
+  readonly #project: string;
+  readonly #documentation: Optional<string>;
+  readonly #src: string;
+  readonly #dist: string;
+  readonly #cache: string;
+  readonly #expose: Record<string, string>;
+  readonly #port: number;
+  readonly #reloadPort: number;
+  readonly #verbose: boolean;
+
+  constructor({
+    project,
+    documentation,
+    src = 'src',
+    dist = 'dist',
+    cache = '.tikui-cache',
+    expose,
+    port = 3000,
+    reloadPort = 3030,
+    verbose = false,
+  }: TikuiConfigProperties) {
+    this.#project = path.resolve(project);
+    this.#documentation = Optional.ofUndefinable(documentation);
+    this.#src = src;
+    this.#dist = dist;
+    this.#cache = cache;
+    this.#expose = { ...expose };
+    this.#port = port;
+    this.#reloadPort = reloadPort;
+    this.#verbose = verbose;
+  }
+
+  static of(properties: TikuiConfigProperties): TikuiConfig {
+    return new TikuiConfig(properties);
+  }
+
+  get project(): string {
+    return this.#project;
+  }
+
+  get documentation(): Optional<string> {
+    return this.#documentation;
+  }
+
+  get src(): string {
+    return this.#inProject(this.#src);
+  }
+
+  get dist(): string {
+    return this.#inProject(this.#dist);
+  }
+
+  get cache(): string {
+    return this.#inProject(this.#cache);
+  }
+
+  get nodeModules(): string {
+    return this.#inProject('node_modules');
+  }
+
+  get port(): number {
+    return this.#port;
+  }
+
+  get reloadPort(): number {
+    return this.#reloadPort;
+  }
+
+  get exposedResources(): PublicResource[] {
+    return Object.entries(this.#expose).map(([from, to]) => ({ from: this.#inProject(from), to, type: 'copy' }));
+  }
+
+  get verbose(): boolean {
+    return this.#verbose;
+  }
+
+  #inProject(relativePath: string): string {
+    return path.resolve(this.#project, relativePath);
+  }
+}

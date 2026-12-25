@@ -1,74 +1,65 @@
-import { onLibResources } from '../../project/LibResources';
-import path from 'node:path';
 import fs from 'node:fs';
-import {config, projectDist, projectSrc} from '../../project/TikuiLoader';
-import { onDocResources, sassRender } from '../../project/DocResources';
-import { onExposedResources } from '../../project/ExposedResources';
+import path from 'node:path';
 import { copy, type CopyOptions } from '#generic/file/Copy';
-import { provideTikui } from '../../TikuiProvider';
+import type { PublicResource } from '../../domain/PublicResource';
 import { inject } from '../../injections';
-import { RENDERER } from '../../TikuiKeys';
+import { publicResources } from '../../secondary/resources/PublicResources';
+import { sassRenderer } from '../../secondary/sass/SassRenderer';
+import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
 
-provideTikui();
-const renderer = inject(RENDERER);
+const allDone = async (tasks: Promise<void>[]): Promise<void> => {
+  const errors = (await Promise.allSettled(tasks))
+    .filter((task) => task.status === 'rejected')
+    .map(({ reason }) => reason);
 
-const options: CopyOptions = {
-  overwrite: true,
-  expand: true,
-  dot: true,
-  junk: true,
-  filter: [
-    '**/*',
-    '!**/*.scss',
-    ...renderer.templates.map((template) => `!${template}`),
-  ],
+  if (errors.length > 0) {
+    throw new AggregateError(errors, 'Failing to build assets');
+  }
 };
 
-const libOptions: CopyOptions = {
-  overwrite: true,
-};
+export const buildAssets = async (): Promise<void> => {
+  const config = inject(TIKUI_CONFIG);
+  const sassRender = sassRenderer(config);
 
-if (!fs.existsSync(projectDist)) {
-  fs.mkdirSync(projectDist);
-}
-
-const manageCopy = (source: string, dest: string, copyOptions: CopyOptions) => copy(source, dest, {
-  ...copyOptions,
-  onFileCopied: (copyOperation) => {
+  const log = (message: string): void => {
     if (config.verbose) {
-      console.info(`${copyOperation.src} => ${copyOperation.dest}`);
+      console.info(message);
     }
-  },
-}).catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+  };
 
-const manageSassCopy = (from: string, to: string) => {
-  const toDir = path.dirname(to);
-  const rendered = sassRender(from);
-  fs.mkdirSync(toDir, {recursive: true});
-  fs.writeFileSync(to, rendered);
-  if (config.verbose) {
-    console.info(`${from} => ${to} using SCSS`);
-  }
+  const sourceOptions: CopyOptions = {
+    overwrite: true,
+    expand: true,
+    dot: true,
+    junk: true,
+    filter: [
+      '**/*',
+      '!**/*.scss',
+      ...inject(RENDERER).templates.map((template) => `!${template}`),
+    ],
+  };
+
+  const copyAssets = (from: string, to: string, options: CopyOptions): Promise<void> => copy(from, to, {
+    ...options,
+    onFileCopied: ({ src, dest }) => log(`${src} => ${dest}`),
+  });
+
+  const compileSass = async (from: string, to: string): Promise<void> => {
+    const rendered = sassRender(from);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, rendered);
+    log(`${from} => ${to} using SCSS`);
+  };
+
+  const buildResource = ({ from, to, type }: PublicResource): Promise<void> => {
+    const dest = path.resolve(config.dist, to);
+    return type === 'scss' ? compileSass(from, dest) : copyAssets(from, dest, { overwrite: true });
+  };
+
+  fs.mkdirSync(config.dist, { recursive: true });
+
+  await allDone([
+    copyAssets(config.src, config.dist, sourceOptions),
+    ...publicResources(config).map(buildResource),
+  ]);
 };
-
-manageCopy(projectSrc, projectDist, options);
-
-onLibResources((from, to) => manageCopy(from, path.resolve(projectDist, to), libOptions));
-
-onDocResources((from, to, type) => {
-  const dest = path.resolve(projectDist, to);
-  switch (type) {
-    case 'copy':
-      manageCopy(from, dest, libOptions);
-      break;
-    case 'scss':
-      manageSassCopy(from, dest);
-      break;
-  }
-});
-
-onExposedResources((from, to) => manageCopy(from, path.resolve(projectDist, to), libOptions));
-

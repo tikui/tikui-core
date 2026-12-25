@@ -1,46 +1,40 @@
 import { Transform } from 'node:stream';
-import {config, projectDist, projectSrc} from '../../project/TikuiLoader';
-import { provideTikui } from '../../TikuiProvider';
-import { inject } from '../../injections';
-import { RENDERER } from '../../TikuiKeys';
+import { copy } from '#generic/file/Copy';
 import { pageRenderer } from '../../domain/PageRenderer';
+import { inject } from '../../injections';
+import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
-import { copy, type CopyOptions } from '#generic/file/Copy';
 
-provideTikui();
-const renderer = inject(RENDERER);
+export const buildPages = async (): Promise<void> => {
+  const config = inject(TIKUI_CONFIG);
+  const renderer = inject(RENDERER);
+  const toHtml = pageRenderer(renderer, config.src, templateHelpers(false));
 
-const toHtml = pageRenderer(renderer, projectSrc, templateHelpers(false));
+  const transform = (source: string) => new Transform({
+    transform: (_, __, done) => done(),
+    flush(done) {
+      toHtml(source).fold({
+        error: done,
+        success: (html) => {
+          this.push(html);
+          done();
+        },
+      });
+    },
+  });
 
-const transform = (source: string) => new Transform({
-  transform: (_, __, done) => done(),
-  flush(done) {
-    toHtml(source).fold({
-      error: done,
-      success: (html) => {
-        this.push(html);
-        done();
-      },
-    });
-  },
-});
-
-const pagesCopy: CopyOptions = {
-  overwrite: true,
-  expand: true,
-  dot: true,
-  junk: true,
-  rename: renderer.htmlOf,
-  transform,
-  filter: renderer.pages,
-  onFileCopied: (copyOperation) => {
-    if (config.verbose) {
-      console.info(`${copyOperation.src} => ${copyOperation.dest} using ${renderer.name}`);
-    }
-  },
+  await copy(config.src, config.dist, {
+    overwrite: true,
+    expand: true,
+    dot: true,
+    junk: true,
+    rename: renderer.htmlOf,
+    transform,
+    filter: renderer.pages,
+    onFileCopied: ({ src, dest }) => {
+      if (config.verbose) {
+        console.info(`${src} => ${dest} using ${renderer.name}`);
+      }
+    },
+  });
 };
-
-copy(projectSrc, projectDist, pagesCopy).catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-});
