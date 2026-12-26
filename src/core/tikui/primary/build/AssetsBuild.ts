@@ -5,7 +5,7 @@ import type { PublicResource } from '../../domain/PublicResource';
 import { inject } from '../../injections';
 import { publicResources } from '../../secondary/resources/PublicResources';
 import { sassRenderer } from '../../secondary/sass/SassRenderer';
-import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
+import { RENDERERS, TIKUI_CONFIG } from '../../TikuiKeys';
 
 const allDone = async (tasks: Promise<void>[]): Promise<void> => {
   const errors = (await Promise.allSettled(tasks))
@@ -35,7 +35,7 @@ export const buildAssets = async (): Promise<void> => {
     filter: [
       '**/*',
       '!**/*.scss',
-      ...inject(RENDERER).templates.map((template) => `!${template}`),
+      ...inject(RENDERERS).templates.map((template) => `!${template}`),
     ],
   };
 

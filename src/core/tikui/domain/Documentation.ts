@@ -2,11 +2,12 @@ import path from 'node:path';
 import { Marked } from 'marked';
 import escapeHtml from 'escape-html';
 import { existingFile } from '#generic/file/FileUtil';
+import { Optional } from '#generic/functional/Optional';
 import { toPosixPath } from '#generic/file/PathUtil';
 import { linkTo } from './PageRenderer';
 import { CodeExample, type CodeBlock } from './CodeExample';
 import type { CodeLanguages } from './CodeLanguages';
-import type { Renderer } from './Renderer';
+import type { Renderers } from './Renderers';
 
 export interface ComponentOptions {
   filename: string;
@@ -35,6 +36,7 @@ export interface DocumentationParts {
 }
 
 const DEFAULT_HEIGHT = '150';
+const MARKDOWN_EXTENSION = /\.md$/;
 
 const headingId = (text: string, counts: Map<string, number>): string => {
   const id = text.replace(/<[^>]*>/g, '').trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
@@ -59,17 +61,19 @@ const renderMarkdown = (markdown: string): string => {
   return marked.parse(markdown, {async: false});
 };
 
-export const documentationUtils = (renderer: Renderer, sourceDir: string) => (markdown: string, filename: string): DocUtils => {
-  const files = renderer.documentedBy(path.resolve(filename));
-  const toLink = (render: string): string => linkTo(renderer.htmlOf(toPosixPath(path.relative(sourceDir, render))));
+export const documentationUtils = (renderers: Renderers, sourceDir: string) => (markdown: string, filename: string): DocUtils => {
+  const documented = path.resolve(filename);
+  const files = renderers.documentedBy(documented);
+  const codeFiles = files.map(({ code }) => code);
+  const renderHtml = documented.replace(MARKDOWN_EXTENSION, '.render.html');
 
   return {
-    code: (code) => existingFile(files.code)
-      .map((file) => renderer.renderCode(file).map(CodeExample.fromHtml).map(code).orThrow())
-      .orElseGet(() => 'Please provide a code file: ' + files.code),
-    render: (render) => existingFile(files.render)
-      .map((file) => render(toLink(file)))
-      .orElseGet(() => 'Please provide a render file: ' + files.render),
+    code: (code) => Optional.ofUndefinable(codeFiles.find((file) => existingFile(file).isPresent()))
+      .map((file) => renderers.renderCode(file).map(CodeExample.fromHtml).map(code).orThrow())
+      .orElseGet(() => 'Please provide a code file: ' + codeFiles.join(' or ')),
+    render: (render) => renderers.pageOf(renderHtml)
+      .map(() => render(linkTo(toPosixPath(path.relative(sourceDir, renderHtml)))))
+      .orElseGet(() => 'Please provide a render file: ' + files.map((file) => file.render).join(' or ')),
     markdown: () => renderMarkdown(markdown),
   };
 };

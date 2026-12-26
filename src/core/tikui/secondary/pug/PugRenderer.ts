@@ -1,5 +1,6 @@
 import pug from 'pug';
 import MultipleBasedirsPlugin from 'pug-multiple-basedirs-plugin';
+import { Optional } from '#generic/functional/Optional';
 import { Result } from '#generic/functional/Result';
 import type { Renderer } from '../../domain/Renderer';
 
@@ -18,9 +19,11 @@ export const pugRenderer = ({ basedir, basedirs }: PugRendererOptions): Renderer
   return {
     name: 'Pug',
     templates: ['**/*.pug'],
-    pages: ['**/*.pug'],
-    htmlOf: (page) => page.replace(PUG_EXTENSION, '.html'),
-    pageOf: (html) => html.replace(HTML_EXTENSION, '.pug'),
+    handles: (source) => PUG_EXTENSION.test(source),
+    htmlOf: (source) => Optional.of(source)
+      .filter((file) => PUG_EXTENSION.test(file))
+      .map((file) => file.replace(PUG_EXTENSION, '.html')),
+    sourcesOf: (html) => [html.replace(HTML_EXTENSION, '.pug')],
     render: (page, helpers) => Result.attempt(() => pug.renderFile(page, { basedir, plugins, filters: helpers })),
     documentedBy: (markdown) => ({
       code: markdown.replace(MARKDOWN_EXTENSION, '.code.pug'),

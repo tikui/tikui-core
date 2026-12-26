@@ -1,4 +1,4 @@
-import { ChildProcess, execSync, spawn } from 'node:child_process';
+import { ChildProcess, execSync, spawn, spawnSync } from 'node:child_process';
 import path, { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs';
@@ -224,6 +224,49 @@ describe('Command line usage', () => {
       });
 
     });
+  });
+
+  describe('TSX only', () => {
+    const faketikuiTsx = pathListOf('faketikui-tsx');
+
+    beforeEach(() => removeTikui(faketikuiTsx));
+
+    afterEach(() => removeTikui(faketikuiTsx));
+
+    it('should build the pages and the documentation', async () => {
+      await createTikui(faketikuiTsx.modules);
+
+      buildTikui(faketikuiTsx);
+
+      const contentOf = stringContaining(faketikuiTsx.dist);
+      const page = contentOf('sub/index.html');
+      expect(page).toMatch(/^<!doctype html><html lang="en">/);
+      expect(page).toContain('href="../tikui.css"');
+      expect(page).toContain('src="../button/button.render.html"');
+      expect(page).toContain('&lt;button class=&quot;button -primary&quot;&gt;Button&lt;/button&gt;');
+      expect(contentOf('button/button.render.html')).toContain('<body><button class="button -primary">Button</button></body>');
+      expect(existsSync(resolve(faketikuiTsx.dist, 'layout.tsx'))).toBeFalsy();
+      expect(existsSync(resolve(faketikuiTsx.dist, 'layout.html'))).toBeFalsy();
+    });
+  });
+
+  describe('TSX types', () => {
+    const typecheck = (directory: string): string => {
+      const { stdout } = spawnSync(process.execPath, [resolve(NODE_MODULES_PATH, 'typescript', 'bin', 'tsc'), '-p', resolve(import.meta.dirname, directory)]);
+      return stdout.toString();
+    };
+
+    it('should accept a valid project', () => {
+      expect(typecheck('faketikui-tsx')).toBe('');
+    }, 30000);
+
+    it('should report wrong props and attributes', () => {
+      const errors = typecheck('faketikui-tsx-mistyped');
+
+      expect(errors).toMatch(/index\.page\.tsx\(7,\d+\).+unknown/);
+      expect(errors).toMatch(/index\.page\.tsx\(8,\d+\)/);
+      expect(errors).toMatch(/index\.page\.tsx\(9,\d+\)[^]+'src' is missing/);
+    }, 30000);
   });
 
   describe('Broken Pug', () => {

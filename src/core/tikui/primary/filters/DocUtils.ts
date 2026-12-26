@@ -1,5 +1,5 @@
 import { documentationUtils } from '../../domain/Documentation';
 import { inject } from '../../injections';
-import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
+import { RENDERERS, TIKUI_CONFIG } from '../../TikuiKeys';
 
-export const docUtils = (markdown: string, filename: string) => documentationUtils(inject(RENDERER), inject(TIKUI_CONFIG).src)(markdown, filename);
+export const docUtils = (markdown: string, filename: string) => documentationUtils(inject(RENDERERS), inject(TIKUI_CONFIG).src)(markdown, filename);

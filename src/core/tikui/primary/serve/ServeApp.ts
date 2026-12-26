@@ -8,18 +8,18 @@ import type { PublicResource } from '../../domain/PublicResource';
 import { inject } from '../../injections';
 import { publicResources } from '../../secondary/resources/PublicResources';
 import { sassRenderer } from '../../secondary/sass/SassRenderer';
-import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
+import { RENDERERS, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
 
 export const serveApp = (): Express => {
   const config = inject(TIKUI_CONFIG);
-  const renderer = inject(RENDERER);
+  const renderers = inject(RENDERERS);
   const sassRender = sassRenderer(config);
-  const toHtml = pageRenderer(renderer, config.src, templateHelpers(true));
+  const toHtml = pageRenderer(renderers, config.src, templateHelpers(true));
   const app = express();
 
   const renderPage = (res: Response, next: NextFunction) => (html: string): void => {
-    const page = existingFile(path.resolve(config.src, renderer.pageOf(html)));
+    const page = renderers.pageOf(path.resolve(config.src, html));
     page.ifPresent((file) => res.send(toHtml(file).orThrow()));
     page.ifAbsent(next);
   };

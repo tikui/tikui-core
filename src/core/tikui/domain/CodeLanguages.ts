@@ -10,7 +10,7 @@ export class CodeLanguages {
   readonly #languages: readonly CodeLanguage[];
 
   constructor(languages: readonly CodeLanguage[]) {
-    this.#languages = [...languages];
+    this.#languages = languages;
   }
 
   static all(): CodeLanguages {

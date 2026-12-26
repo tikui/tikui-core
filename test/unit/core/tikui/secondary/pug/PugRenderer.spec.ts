@@ -19,9 +19,11 @@ describe('Pug renderer', () => {
   it('should turn every Pug file into an HTML page', () => {
     expect(renderer.name).toBe('Pug');
     expect(renderer.templates).toEqual(['**/*.pug']);
-    expect(renderer.pages).toEqual(['**/*.pug']);
-    expect(renderer.htmlOf(path.join('atom', 'button.pug'))).toBe(path.join('atom', 'button.html'));
-    expect(renderer.pageOf('atom/index.html')).toBe('atom/index.pug');
+    expect(renderer.htmlOf(path.join('atom', 'button.pug')).orElse('')).toBe(path.join('atom', 'button.html'));
+    expect(renderer.handles('button.pug')).toBe(true);
+    expect(renderer.handles('button.tsx')).toBe(false);
+    expect(renderer.htmlOf('button.tsx').isEmpty()).toBe(true);
+    expect(renderer.sourcesOf('atom/index.html')).toEqual(['atom/index.pug']);
   });
 
   it('should find the files of a documented component', () => {
