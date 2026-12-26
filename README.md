@@ -66,11 +66,132 @@ Every file of the sources which is not a template or SCSS is copied by `build` a
 
 - An ignored file is neither copied to `dist` nor served. Use `shared/**` to ignore a whole directory, not `shared`.
 - An ignored page, such as a draft, is neither built nor rendered by `serve`.
-- An ignored file can still be used by the other sources, for instance included by a Pug page or loaded by SCSS.
+- An ignored file can still be used by the other sources, for instance included by a Pug page, imported by a TSX page or loaded by SCSS.
 - The CSS compiled from SCSS is not concerned: prefix a SCSS file with an underscore (`_file.scss`) to not compile it.
 - `expose` and the resources of the documentation are not concerned either.
 
 Nothing is ignored by default.
+
+### TSX pages
+
+Pages and components can be written in TSX instead of Pug, or next to it. TSX is only a template language: it is rendered at build time to plain HTML, without client-side JavaScript.
+
+#### Installation
+
+```shell
+npm i -D esbuild preact preact-render-to-string typescript
+```
+
+Projects which only use Pug do not need these packages. Add a `tsconfig.json` to get editor support, and type errors with `npx tsc`:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}
+```
+
+Tikui does not check types when it renders: run `tsc` in your continuous integration.
+
+#### Files
+
+| Source | Output |
+|---|---|
+| `index.page.tsx` | `index.html` |
+| `atom/index.page.tsx` | `atom/index.html` |
+| `about.page.tsx` | `about.html` |
+| `button/button.render.tsx` | `button/button.render.html` |
+| any other `.tsx` file | none, it is a module to import |
+
+A page default-exports a component. Tikui adds the `<!doctype html>`, and replaces `[[TIKUI_BASEPATH]]` by the relative path to the root, as in Pug:
+
+```tsx
+import { ComponentDoc } from '@tikui/core/tsx';
+
+export default () => (
+  <html lang="en">
+    <head>
+      <title>Buttons</title>
+      <link href="[[TIKUI_BASEPATH]]tikui.css" rel="stylesheet" />
+    </head>
+    <body>
+      <ComponentDoc src="button/button.md" />
+    </body>
+  </html>
+);
+```
+
+The build fails when a Pug and a TSX file give the same page.
+
+#### Components
+
+A component is a typed function, for instance in `button/button.tsx`:
+
+```tsx
+import type { ComponentChildren } from 'preact';
+
+interface ButtonProps {
+  variant: 'primary' | 'secondary';
+  children: ComponentChildren;
+}
+
+export const Button = ({ variant, children }: ButtonProps) => <button class={`button -${variant}`}>{children}</button>;
+```
+
+To document it, add `button/button.md` and an example in `button/button.code.tsx`:
+
+```tsx
+import { Button } from './button';
+
+export default () => <Button variant="primary">Button</Button>;
+```
+
+The code block shows the HTML of this example. Its preview is a page, `button/button.render.tsx`, which places the example in a layout, as in Pug:
+
+```tsx
+import Layout from '../layout';
+import Example from './button.code';
+
+export default () => (
+  <Layout>
+    <Example />
+  </Layout>
+);
+```
+
+A layout is a component of your project receiving the content as `children`.
+
+`@tikui/core/tsx` gives:
+
+- `<ComponentDoc src="button/button.md" height={300} />`: the documentation of a component, `height` is optional.
+- `<TemplateDoc src="template/template.md" />`: the documentation of a template.
+
+`src` is relative to the source directory. Pug pages can also document TSX components with `include:componentDoc`. The build fails when a component has both a Pug and a TSX example.
+
+#### Documentation packages
+
+The `tikuidoc-*` package set in `documentation` can give TSX files, such as layouts, without building them: they are bundled with the page and can use `@tikui/core/tsx`. For instance, `import { Layout } from 'tikuidoc-example/tsx'` uses the `tsx/index.tsx` file of the package, which should not define `exports` in its `package.json`.
+
+#### Static limits
+
+- Attributes can follow HTML (`class`, `for`, `tabindex`) or React (`className`, `htmlFor`, `tabIndex`). Tikui prefers the style closest to HTML, but some linters (Sonar, `jsx-a11y`) only accept `htmlFor` to associate a label with its control.
+- Attributes starting with `on` (`onClick={…}`, `onclick="…"`) make the rendering fail, as Preact does not render them. Add the behaviour with a script:
+
+  ```tsx
+  <script src="[[TIKUI_BASEPATH]]menu.js"></script>
+  ```
+
+- State and effects never run again after the first rendering.
+- `import.meta.url`, `__dirname`, `__filename` and top-level `await` are not available.
+- `@tikui/core/tsx` only exists while Tikui renders the pages: a file importing it can not be loaded by another tool, such as Vitest or Storybook. Import it in the pages, not in the components.
 
 ## Development
 

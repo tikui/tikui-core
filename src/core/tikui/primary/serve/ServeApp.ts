@@ -9,7 +9,7 @@ import type { PublicResource } from '../../domain/PublicResource';
 import { inject } from '../../injections';
 import { publicResources } from '../../secondary/resources/PublicResources';
 import { sassRenderer } from '../../secondary/sass/SassRenderer';
-import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
+import { RENDERERS, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
 import { withReloadScript } from './ReloadScript';
 
@@ -22,15 +22,14 @@ const requestedFile = (uri: string): Result<Error, string> => Result.attempt(() 
 
 export const serveApp = (): Express => {
   const config = inject(TIKUI_CONFIG);
-  const renderer = inject(RENDERER);
+  const renderers = inject(RENDERERS);
   const sassRender = sassRenderer(config);
-  const toHtml = pageRenderer(renderer, config.src, templateHelpers);
+  const toHtml = pageRenderer(renderers, config.src, templateHelpers);
   const serveSource = express.static(config.src);
   const app = express();
 
   const renderPage = (req: Request, res: Response, next: NextFunction) => (html: string): void => {
-    const page = existingFile(path.resolve(config.src, renderer.pageOf(html)))
-      .filter((file) => !config.ignored.includes(file));
+    const page = renderers.pageOf(path.resolve(config.src, html));
     page.ifPresent((file) => res.send(toServedHtml(req, toHtml(file).orThrow())));
     page.ifAbsent(next);
   };
