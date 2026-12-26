@@ -1,13 +1,17 @@
+import type { Optional } from '#generic/functional/Optional';
 import type { Result } from '#generic/functional/Result';
 import type { ComponentOptions, TemplateOptions } from './Documentation';
 
-export interface Renderer {
+export interface PageRendering {
+  render(page: string, helpers: TemplateHelpers): Result<Error, string>;
+}
+
+export interface Renderer extends PageRendering {
   readonly name: string;
   readonly templates: string[];
-  readonly pages: string[];
-  htmlOf(page: string): string;
-  pageOf(html: string): string;
-  render(page: string, helpers: TemplateHelpers): Result<Error, string>;
+  handles(source: string): boolean;
+  htmlOf(source: string): Optional<string>;
+  sourcesOf(html: string): string[];
   documentedBy(markdown: string): DocumentedFiles;
   renderCode(code: string): Result<Error, string>;
 }

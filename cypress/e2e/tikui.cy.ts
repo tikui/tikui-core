@@ -19,4 +19,20 @@ describe('Tikui', () => {
       cy.contains(".tikui-core-component Component");
     });
   });
+
+  describe('TSX component', () => {
+    const shouldShowTsxComponent = () => {
+      getIframe('iframe[src$="tsx-component.render.html"]' as 'iframe').find('.tikui-core-tsx-component.-main').should('have.text', 'TSX component');
+      cy.contains('<div class="tikui-core-tsx-component -main">TSX component</div>');
+      cy.contains('.tikui-core-tsx-component.-main TSX component');
+    };
+
+    it('Should be shown in a Pug page', shouldShowTsxComponent);
+
+    it('Should be shown in a TSX page', () => {
+      cy.visit('http://localhost:3005/tsx.html');
+
+      shouldShowTsxComponent();
+    });
+  });
 })

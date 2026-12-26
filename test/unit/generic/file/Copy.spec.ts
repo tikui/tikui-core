@@ -47,6 +47,15 @@ describe('copy', () => {
     fs.rmSync(workspace, { recursive: true, force: true });
   });
 
+  it('should only copy the files kept by a filter function', async () => {
+    write('index.txt', 'index');
+    write('sub/kept.txt', 'kept');
+
+    await copy(src, dest, { filter: (file) => file === 'sub/kept.txt' });
+
+    expect(listDest()).toEqual(['sub', 'sub/kept.txt']);
+  });
+
   it('should copy a directory recursively without dot and junk files by default', async () => {
     write('index.txt', 'index');
     write('sub/nested/file.txt', 'nested');

@@ -20,6 +20,7 @@ describe('AssetsBuild', () => {
     project = temporaryProject({
       'src/image.svg': '<svg></svg>',
       'src/index.pug': 'p Index',
+      'src/button.tsx': 'export const Button = () => <button />;',
       'src/tikui.scss': 'p { color: red; }',
       'src/theme.scss': 'p { color: blue; }',
       'exposition/file.txt': 'Exposed',
@@ -34,6 +35,7 @@ describe('AssetsBuild', () => {
 
     expect(fs.readFileSync(inDist('image.svg'), 'utf-8')).toBe('<svg></svg>');
     expect(fs.existsSync(inDist('index.pug'))).toBe(false);
+    expect(fs.existsSync(inDist('button.tsx'))).toBe(false);
     expect(fs.existsSync(inDist('tikui.scss'))).toBe(false);
   });
 

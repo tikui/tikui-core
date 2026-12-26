@@ -14,7 +14,7 @@ export interface CopyOptions {
   expand?: boolean;
   dot?: boolean;
   junk?: boolean;
-  filter?: string[];
+  filter?: string[] | ((posixPath: string) => boolean);
   ignores?: (relativePath: string) => boolean;
   rename?: (relativePath: string) => string;
   transform?: (src: string, dest: string, stats: Stats) => NodeJS.ReadWriteStream | undefined;
@@ -62,7 +62,7 @@ const globMatcher = (filter: string[], dot: boolean) => {
 };
 
 const keeps = ({ dot = false, junk = false, filter, ignores = () => false }: CopyOptions) => {
-  const matchesFilter = filter ? globMatcher(filter, dot) : () => true;
+  const matchesFilter = Array.isArray(filter) ? globMatcher(filter, dot) : filter ?? (() => true);
   return ({ relativePath }: Entry): boolean => {
     const name = path.basename(relativePath);
     return (dot || !name.startsWith('.'))

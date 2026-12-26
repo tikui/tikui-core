@@ -15,6 +15,10 @@ export class IgnoredSources {
     return new IgnoredSources(src, globs);
   }
 
+  static none(): IgnoredSources {
+    return new IgnoredSources('', []);
+  }
+
   includes(file: string): boolean {
     return this.#matches(toPosixPath(path.relative(this.#src, path.resolve(this.#src, file))));
   }

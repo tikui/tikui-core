@@ -22,6 +22,12 @@ export const temporaryProject = (files: Record<string, string> = {}): string => 
   return project;
 };
 
+export const temporaryTsxProject = (files: Record<string, string> = {}): string => {
+  const project = temporaryProject(files);
+  fs.symlinkSync(path.resolve('node_modules'), path.join(project, 'node_modules'), 'junction');
+  return project;
+};
+
 export const freePort = async (): Promise<number> => {
   const server = createServer().listen(0);
   await once(server, 'listening');
