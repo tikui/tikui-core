@@ -4,6 +4,16 @@ import type { TikuiConfig } from '../../domain/TikuiConfig';
 
 const require = createRequire(import.meta.url);
 
+const packageOf = (documentation: string): string => `tikuidoc-${documentation}`;
+
+const packagePath = (name: string): string => path.dirname(require.resolve(`${name}/package.json`));
+
 export const themePath = (config: TikuiConfig): string => config.documentation
-  .map((documentation) => path.dirname(require.resolve(`tikuidoc-${documentation}/package.json`)))
+  .map(packageOf)
+  .map(packagePath)
   .orElse(config.project);
+
+export const themePackages = (config: TikuiConfig): Record<string, string> => config.documentation
+  .map(packageOf)
+  .map((name): Record<string, string> => ({ [name]: packagePath(name) }))
+  .orElse({});

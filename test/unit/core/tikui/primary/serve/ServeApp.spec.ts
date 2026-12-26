@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { serveApp } from '#core/tikui/primary/serve/ServeApp';
-import { provideProject, temporaryProject } from '../../../../TikuiFixture';
+import { provideProject, temporaryTsxProject } from '../../../../TikuiFixture';
 
 describe('ServeApp', () => {
   let server: Server;
+  let project: string;
 
   const get = async (uri: string) => {
     const response = await fetch(`http://localhost:${(server.address() as AddressInfo).port}${uri}`);
@@ -14,7 +17,9 @@ describe('ServeApp', () => {
   };
 
   beforeEach(async () => {
-    const project = temporaryProject({
+    project = temporaryTsxProject({
+      'src/atom/index.page.tsx': "import { Text } from './text'; import { Reload } from '@tikui/core/tsx'; export default () => <p><Text /><Reload /></p>;",
+      'src/atom/text.tsx': 'export const Text = () => <b>Before</b>;',
       'src/index.pug': 'p Index\n:reload\n',
       'src/sub/index.pug': 'p Sub',
       'src/sub/page.pug': 'p Page',
@@ -51,6 +56,17 @@ describe('ServeApp', () => {
 
   it('should render a page', async () => {
     expect((await get('/sub/page.html')).body).toBe('<p>Page</p>');
+  });
+
+  it('should render a TSX page again after a change of an imported module', async () => {
+    const page = (text: string): string => `<!doctype html><p><b>${text}</b><script src="/reload/reload.js"></script></p>`;
+
+    expect((await get('/atom/')).body).toBe(page('Before'));
+    expect((await get('/atom/index.html')).body).toBe(page('Before'));
+
+    fs.writeFileSync(path.join(project, 'src', 'atom', 'text.tsx'), 'export const Text = () => <b>After</b>;');
+
+    expect((await get('/atom/')).body).toBe(page('After'));
   });
 
   it('should fail on a broken page', async () => {

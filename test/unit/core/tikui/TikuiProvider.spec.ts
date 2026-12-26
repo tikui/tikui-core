@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import path from 'node:path';
 import { provideTikui } from '#core/tikui/TikuiProvider';
 import { inject } from '#core/tikui/injections';
-import { RENDERER, TIKUI_CONFIG } from '#core/tikui/TikuiKeys';
-import { fakeTikuiConfig } from '../../TikuiFixture';
+import { RENDERERS, TIKUI_CONFIG } from '#core/tikui/TikuiKeys';
+import { fakeTikuiConfig, provideProject, temporaryTsxProject } from '../../TikuiFixture';
 import type { TemplateHelpers } from '#core/tikui/domain/Renderer';
 
 const helpers: TemplateHelpers = {
@@ -21,16 +21,25 @@ describe('TikuiProvider', () => {
     expect(inject(TIKUI_CONFIG)).toBe(config);
   });
 
-  it('should provide the Pug renderer', () => {
+  it('should provide the Pug and TSX renderers', () => {
     provideTikui(fakeTikuiConfig());
 
-    expect(inject(RENDERER).name).toBe('Pug');
+    expect(inject(RENDERERS).templates).toEqual(['**/*.pug', '**/*.tsx']);
+  });
+
+  it('should bundle the documentation theme in the TSX pages', () => {
+    const project = temporaryTsxProject({ 'src/index.page.tsx': "import 'tikuidoc-tikui/missing'; export default () => <p />;" });
+    provideProject(project, { documentation: 'tikui' });
+
+    const render = () => inject(RENDERERS).render(path.join(project, 'src', 'index.page.tsx'), helpers).orThrow();
+
+    expect(render).toThrow(/Could not resolve .*tikuidoc-tikui/);
   });
 
   it('should render the project pages extending the documentation theme', () => {
     provideTikui(fakeTikuiConfig());
 
-    const html = inject(RENDERER).render(path.resolve('test', 'component', 'faketikui', 'src', 'index.pug'), helpers).orThrow();
+    const html = inject(RENDERERS).render(path.resolve('test', 'component', 'faketikui', 'src', 'index.pug'), helpers).orThrow();
 
     expect(html).toContain('<h1>Example body</h1>');
     expect(html).toContain('class="tikui-header-navigation"');

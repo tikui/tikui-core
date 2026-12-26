@@ -3,16 +3,17 @@ import path from 'node:path';
 import { componentDocumentation, documentationUtils, templateDocumentation, type DocumentationParts } from '#core/tikui/domain/Documentation';
 import { CodeLanguages } from '#core/tikui/domain/CodeLanguages';
 import { Result } from '#generic/functional/Result';
-import type { Renderer } from '#core/tikui/domain/Renderer';
+import { Renderers } from '#core/tikui/domain/Renderers';
+import { Optional } from '#generic/functional/Optional';
 
 const fixtures = path.resolve('test', 'unit', 'fixtures');
 
-const renderer = (code: Result<Error, string>): Renderer => ({
+const renderer = (code: Result<Error, string>): Renderers => Renderers.of({
   name: 'Fake',
   templates: [],
-  pages: [],
-  htmlOf: (page) => page.replace(/\.pug$/, '.html'),
-  pageOf: (html) => html,
+  handles: () => true,
+  htmlOf: (page) => Optional.of(page.replace(/\.pug$/, '.html')),
+  sourcesOf: (html) => [html.replace(/\.html$/, '.pug')],
   render: () => Result.success(''),
   documentedBy: (markdown) => ({
     code: markdown.replace(/\.md$/, '.code.pug'),

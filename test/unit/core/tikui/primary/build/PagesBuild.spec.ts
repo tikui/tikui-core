@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TikuiConfigProperties } from '#core/tikui/domain/TikuiConfig';
 import { buildPages } from '#core/tikui/primary/build/PagesBuild';
-import { provideProject, temporaryProject } from '../../../../TikuiFixture';
+import { provideProject, temporaryProject, temporaryTsxProject } from '../../../../TikuiFixture';
 
 describe('PagesBuild', () => {
   let project: string;
@@ -39,6 +39,41 @@ describe('PagesBuild', () => {
     await build({ verbose: true });
 
     expect(console.info).toHaveBeenCalledWith(`${path.resolve(project, 'src', 'index.pug')} => ${inDist('index.html')} using Pug`);
+  });
+
+  describe('TSX', () => {
+    it('should render pages next to the Pug ones', async () => {
+      project = temporaryTsxProject({
+        'src/index.pug': 'p Index',
+        'src/about.page.tsx': "import { Reload } from '@tikui/core/tsx'; export default () => <p>About<Reload /></p>;",
+        'src/button.tsx': 'export const Button = () => <button />;',
+      });
+
+      await build({ verbose: true });
+
+      expect(fs.readdirSync(path.resolve(project, 'dist')).sort()).toEqual(['about.html', 'index.html']);
+      expect(fs.readFileSync(inDist('about.html'), 'utf-8')).toBe('<!doctype html><p>About</p>');
+      expect(console.info).toHaveBeenCalledWith(`${path.resolve(project, 'src', 'about.page.tsx')} => ${inDist('about.html')} using TSX`);
+    });
+
+    it('should render the render files, not the examples', async () => {
+      project = temporaryTsxProject({
+        'src/a.code.tsx': 'export default () => <i />;',
+        'src/a.render.tsx': "import Example from './a.code'; export default () => <b><Example /></b>;",
+        'src/b.code.tsx': 'export default () => <i />;',
+      });
+
+      await build();
+
+      expect(fs.readdirSync(path.resolve(project, 'dist'))).toEqual(['a.render.html']);
+      expect(fs.readFileSync(inDist('a.render.html'), 'utf-8')).toBe('<!doctype html><b><i></i></b>');
+    });
+
+    it('should fail when a Pug and a TSX page give the same HTML', async () => {
+      project = temporaryTsxProject({ 'src/index.pug': 'p', 'src/index.page.tsx': 'export default () => <p />;' });
+
+      await expect(build()).rejects.toMatchObject({ cause: { message: expect.stringContaining('Several sources for') } });
+    });
   });
 
   it('should fail on a broken page', async () => {

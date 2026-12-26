@@ -1,19 +1,24 @@
 import path from 'node:path';
 import { inject, provideLazy } from './injections';
-import { DOCUMENTATION_PARTS, RENDERER, TIKUI_CONFIG } from './TikuiKeys';
+import { DOCUMENTATION_PARTS, RENDERERS, TIKUI_CONFIG } from './TikuiKeys';
+import { Renderers } from './domain/Renderers';
 import type { TikuiConfig } from './domain/TikuiConfig';
 import { pugDocumentationParts } from './secondary/pug/PugDocumentationParts';
 import { pugRenderer } from './secondary/pug/PugRenderer';
-import { themePath } from './secondary/theme/DocumentationTheme';
+import { tsxRenderer } from './secondary/tsx/TsxRenderer';
+import { themePackages, themePath } from './secondary/theme/DocumentationTheme';
 
 export const provideTikui = (config: TikuiConfig): void => {
   provideLazy(TIKUI_CONFIG, () => config);
-  provideLazy(RENDERER, () => {
-    const { src } = inject(TIKUI_CONFIG);
-    return pugRenderer({
-      basedir: src,
-      basedirs: [path.resolve(themePath(inject(TIKUI_CONFIG)), 'src'), src],
-    });
+  provideLazy(RENDERERS, () => {
+    const { project, src } = inject(TIKUI_CONFIG);
+    return Renderers.of(
+      pugRenderer({
+        basedir: src,
+        basedirs: [path.resolve(themePath(inject(TIKUI_CONFIG)), 'src'), src],
+      }),
+      tsxRenderer({ project, src, bundledPackages: themePackages(inject(TIKUI_CONFIG)) }),
+    );
   });
   provideLazy(DOCUMENTATION_PARTS, () => pugDocumentationParts(themePath(inject(TIKUI_CONFIG))));
 };

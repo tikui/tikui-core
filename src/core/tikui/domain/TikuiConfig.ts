@@ -34,7 +34,7 @@ export class TikuiConfig {
     src = 'src',
     dist = 'dist',
     cache = '.tikui-cache',
-    expose,
+    expose = {},
     port = 3000,
     reloadPort = 3030,
     verbose = false,
@@ -45,7 +45,7 @@ export class TikuiConfig {
     this.#src = src;
     this.#dist = dist;
     this.#cache = cache;
-    this.#expose = { ...expose };
+    this.#expose = expose;
     this.#port = port;
     this.#reloadPort = reloadPort;
     this.#verbose = verbose;

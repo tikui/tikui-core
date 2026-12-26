@@ -1,14 +1,15 @@
 import { Transform } from 'node:stream';
+import path from 'node:path';
 import { copy } from '#generic/file/Copy';
 import { pageRenderer } from '../../domain/PageRenderer';
 import { inject } from '../../injections';
-import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
+import { RENDERERS, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
 
 export const buildPages = async (): Promise<void> => {
   const config = inject(TIKUI_CONFIG);
-  const renderer = inject(RENDERER);
-  const toHtml = pageRenderer(renderer, config.src, templateHelpers(false));
+  const renderers = inject(RENDERERS);
+  const toHtml = pageRenderer(renderers, config.src, templateHelpers(false));
 
   const transform = (source: string) => new Transform({
     transform: (_, __, done) => done(),
@@ -28,12 +29,12 @@ export const buildPages = async (): Promise<void> => {
     expand: true,
     dot: true,
     junk: true,
-    rename: renderer.htmlOf,
+    rename: (source) => renderers.htmlOf(source).orElse(source),
     transform,
-    filter: renderer.pages,
+    filter: (source) => renderers.isPage(path.resolve(config.src, source)),
     onFileCopied: ({ src, dest }) => {
       if (config.verbose) {
-        console.info(`${src} => ${dest} using ${renderer.name}`);
+        console.info(`${src} => ${dest} using ${renderers.nameOf(src).orElse('')}`);
       }
     },
   });
