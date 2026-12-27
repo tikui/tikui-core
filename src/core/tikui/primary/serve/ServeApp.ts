@@ -3,6 +3,7 @@ import path from 'node:path';
 import cors from 'cors';
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { existingFile } from '#generic/file/FileUtil';
+import { Result } from '#generic/functional/Result';
 import { pageRenderer } from '../../domain/PageRenderer';
 import type { PublicResource } from '../../domain/PublicResource';
 import { inject } from '../../injections';
@@ -11,15 +12,20 @@ import { sassRenderer } from '../../secondary/sass/SassRenderer';
 import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
 
+const requestedFile = (uri: string): Result<Error, string> => Result.attempt(() => decodeURIComponent(uri))
+  .map((file) => `.${file.replace(/\/$/, '/index.html')}`);
+
 export const serveApp = (): Express => {
   const config = inject(TIKUI_CONFIG);
   const renderer = inject(RENDERER);
   const sassRender = sassRenderer(config);
   const toHtml = pageRenderer(renderer, config.src, templateHelpers(true));
+  const serveSource = express.static(config.src);
   const app = express();
 
   const renderPage = (res: Response, next: NextFunction) => (html: string): void => {
-    const page = existingFile(path.resolve(config.src, renderer.pageOf(html)));
+    const page = existingFile(path.resolve(config.src, renderer.pageOf(html)))
+      .filter((file) => !config.ignored.includes(file));
     page.ifPresent((file) => res.send(toHtml(file).orThrow()));
     page.ifAbsent(next);
   };
@@ -53,7 +59,14 @@ export const serveApp = (): Express => {
     css.ifAbsent(next);
   });
 
-  app.use('/', express.static(config.src));
+  app.use('/', (req: Request, res: Response, next: NextFunction) => {
+    const isIgnored = requestedFile(req.path).fold({
+      error: () => false,
+      success: (file) => config.ignored.includes(file),
+    });
+
+    return isIgnored ? next() : serveSource(req, res, next);
+  });
 
   publicResources(config).forEach((resource) => app.use(`/${resource.to}`, serveResource(resource)));
 

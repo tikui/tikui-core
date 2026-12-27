@@ -53,6 +53,25 @@ Without `codeLanguages`, every available language is shown, including those adde
 
 `codeLanguages` needs `tikuidoc-tikui` 10.2.0 or later: older versions ignore it and always show the HTML and Pug blocks. A custom documentation receives the blocks in the `codeBlocks` variable of `part/code.pug`, a list of `{ language, code, raw }` where `code` is escaped.
 
+### Ignored files
+
+Every file of the sources which is not a template or SCSS is copied by `build` and served by `serve`. Keep the internal ones out with `ignore` in `tikuiconfig.json`, a list of globs relative to the source directory:
+
+```json
+{
+  "documentation": "tikui",
+  "ignore": ["**/tsconfig.json", "shared/**"]
+}
+```
+
+- An ignored file is neither copied to `dist` nor served. Use `shared/**` to ignore a whole directory, not `shared`.
+- An ignored page, such as a draft, is neither built nor rendered by `serve`.
+- An ignored file can still be used by the other sources, for instance included by a Pug page or loaded by SCSS.
+- The CSS compiled from SCSS is not concerned: prefix a SCSS file with an underscore (`_file.scss`) to not compile it.
+- `expose` and the resources of the documentation are not concerned either.
+
+Nothing is ignored by default.
+
 ## Development
 
 ### Install

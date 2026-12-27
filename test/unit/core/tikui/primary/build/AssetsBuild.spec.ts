@@ -37,6 +37,18 @@ describe('AssetsBuild', () => {
     expect(fs.existsSync(inDist('tikui.scss'))).toBe(false);
   });
 
+  it('should not copy the ignored sources', async () => {
+    fs.mkdirSync(path.resolve(project, 'src', 'shared'));
+    fs.writeFileSync(path.resolve(project, 'src', 'shared', 'helper.ts'), 'export {};');
+    fs.writeFileSync(path.resolve(project, 'src', 'tsconfig.json'), '{}');
+
+    await build({ ignore: ['**/tsconfig.json', 'shared/**'] });
+
+    expect(fs.existsSync(inDist('tsconfig.json'))).toBe(false);
+    expect(fs.existsSync(inDist('shared'))).toBe(false);
+    expect(fs.existsSync(inDist('image.svg'))).toBe(true);
+  });
+
   it('should build the public resources', async () => {
     await build({ expose: { exposition: 'exposed' } });
 

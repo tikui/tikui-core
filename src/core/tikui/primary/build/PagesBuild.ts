@@ -31,6 +31,7 @@ export const buildPages = async (): Promise<void> => {
     rename: renderer.htmlOf,
     transform,
     filter: renderer.pages,
+    ignores: (source) => config.ignored.includes(source),
     onFileCopied: ({ src, dest }) => {
       if (config.verbose) {
         console.info(`${src} => ${dest} using ${renderer.name}`);

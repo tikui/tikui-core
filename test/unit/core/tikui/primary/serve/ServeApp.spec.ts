@@ -23,6 +23,11 @@ describe('ServeApp', () => {
       'src/static.css': '.static {}',
       'src/theme.scss': 'p { color: blue; }',
       'src/theme/script.js': 'theme();',
+      'src/include.pug': 'include draft/index.pug',
+      'src/draft/index.pug': 'p Draft',
+      'src/draft/page.pug': 'p Draft page',
+      'src/draft/file name.txt': 'Draft file',
+      'src/static-draft/index.html': '<p>Static draft</p>',
       '.tikui-cache/sub/tikui.css': '.cached {}',
       'exposition/file.txt': 'Exposed',
       'tikuidoc.json': JSON.stringify({
@@ -32,7 +37,7 @@ describe('ServeApp', () => {
         ],
       }),
     });
-    provideProject(project, { expose: { exposition: 'exposed' } });
+    provideProject(project, { expose: { exposition: 'exposed' }, ignore: ['draft/**', 'static-draft/index.html', 'theme/**'] });
     server = serveApp().listen(0);
     await once(server, 'listening');
   });
@@ -65,6 +70,22 @@ describe('ServeApp', () => {
   it('should serve compiled styles, then static ones', async () => {
     expect(await get('/sub/tikui.css')).toEqual({ status: 200, type: 'text/css; charset=utf-8', body: '.cached {}' });
     expect((await get('/static.css')).body).toBe('.static {}');
+  });
+
+  it('should neither render nor serve the ignored sources', async () => {
+    const uris = ['/draft/', '/draft/index.html', '/draft/page.html', '/draft/page.pug', '/draft/file%20name.txt', '/%64raft/page.pug', '//draft/page.pug', '/static-draft/', '/static-draft/index.html', '/theme/script.js'];
+
+    const statuses = await Promise.all(uris.map(async (uri) => (await get(uri)).status));
+
+    expect(statuses).toEqual(uris.map(() => 404));
+  });
+
+  it('should include an ignored source in a page', async () => {
+    expect((await get('/include.html')).body).toBe('<p>Draft</p>');
+  });
+
+  it('should not find a malformed path', async () => {
+    expect((await get('/%E0%A4%A')).status).toBe(404);
   });
 
   it('should serve the public resources', async () => {
