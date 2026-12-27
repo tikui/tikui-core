@@ -30,3 +30,12 @@ export const freePort = async (): Promise<number> => {
   await once(server, 'close');
   return port;
 };
+
+export const busyPort = async (): Promise<number> => {
+  const server = createServer().listen(0);
+  onTestFinished(() => {
+    server.close();
+  });
+  await once(server, 'listening');
+  return (server.address() as AddressInfo).port;
+};
