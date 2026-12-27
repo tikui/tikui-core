@@ -1,9 +1,11 @@
 import { ChildProcess, execSync, spawn } from 'node:child_process';
 import path, { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import * as fs from 'node:fs';
 import { rimrafSync } from 'rimraf';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { copy } from '#generic/file/Copy';
 
 const ERROR_PATH_SEP = `${path.sep}${path.sep}?`
@@ -362,6 +364,51 @@ describe('Command line usage', () => {
         stopChurn();
       }
       expect(fs.readFileSync(compiledStyle).toString()).toContain('.external');
+    }, 30000);
+  });
+
+  describe('Port already in use', () => {
+    const run = async (command: string): Promise<{ code: number | null; output: string }> => {
+      const tikui = spawn('node', ['../../../dist/tikui-core.js', command], {
+        cwd: faketikuiServe.path,
+        detached: process.platform !== 'win32',
+        env: { ...process.env, TIKUI_PATH: faketikuiServe.path },
+      });
+      onTestFinished(() => stopTikui(tikui));
+      const chunks: string[] = [];
+      tikui.stdout.on('data', (chunk) => chunks.push(String(chunk)));
+      tikui.stderr.on('data', (chunk) => chunks.push(String(chunk)));
+      const [code] = await once(tikui, 'close');
+
+      return { code, output: chunks.join('') };
+    };
+
+    const holding = async <Output>(port: number, action: () => Promise<Output>): Promise<Output> => {
+      const holder = createServer().listen(port);
+      await once(holder, 'listening');
+      try {
+        return await action();
+      } finally {
+        holder.close();
+      }
+    };
+
+    beforeEach(() => removeTikui(faketikuiServe));
+
+    afterEach(() => removeTikui(faketikuiServe));
+
+    it.each([
+      { command: 'preview', setting: 'port', port: 3205 },
+      { command: 'serve', setting: 'port', port: 3205 },
+      { command: 'serve', setting: 'reloadPort', port: 3206 },
+    ])('should stop $command with an error when $setting is already in use', async ({ command, setting, port }) => {
+      await createTikui(faketikuiServe.modules);
+
+      const { code, output } = await holding(port, () => run(command));
+
+      expect(code).toBe(1);
+      expect(output).toContain(`Port ${port} is already in use: free it or change "${setting}" in tikuiconfig.json`);
+      expect(output).not.toContain('Styles are available');
     }, 30000);
   });
 });

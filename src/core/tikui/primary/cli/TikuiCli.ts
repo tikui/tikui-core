@@ -21,6 +21,17 @@ const ASSETS_BUILD = `node "${path.resolve(BUILD_DIR, 'assets-build.js')}"`;
 const PAGES_BUILD = `node "${path.resolve(BUILD_DIR, 'pages-build.js')}"`;
 const EXPRESS_PREVIEW = `node "${path.resolve(BUILD_DIR, 'preview.js')}"`;
 
+const failuresOf = (errors: unknown): unknown => {
+  if (!Array.isArray(errors)) {
+    return errors;
+  }
+
+  return errors
+    .filter(({ killed }: CloseEvent) => !killed)
+    .map(({ command, exitCode }: CloseEvent) => `${command.name} exited with code ${exitCode}`)
+    .join(', ');
+};
+
 const filterInterruptionErrorFor = (subject: string) => async (errors: unknown) => {
   if (Array.isArray(errors) && errors.every(error => error.exitCode === 'SIGINT')) {
     console.log(`${subject} exited normally by interruption.`);
@@ -28,13 +39,13 @@ const filterInterruptionErrorFor = (subject: string) => async (errors: unknown) 
     return;
   }
 
-  console.error(`${subject} failed with following errors:`, errors);
+  console.error(`${subject} failed with following errors:`, failuresOf(errors));
   process.exit(1);
 };
 
 const launchFor = (subject: string, ...commands: ConcurrentlyCommandInput[]) => async () => {
   console.log(`${subject} in progress, please use Ctrl-C to exit.`);
-  const { result } = concurrently(commands)
+  const { result } = concurrently(commands, { killOthersOn: 'failure' });
   await result.then().catch(filterInterruptionErrorFor(subject));
 }
 
