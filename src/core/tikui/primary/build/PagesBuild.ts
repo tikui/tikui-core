@@ -8,7 +8,7 @@ import { templateHelpers } from '../filters/TemplateHelpers';
 export const buildPages = async (): Promise<void> => {
   const config = inject(TIKUI_CONFIG);
   const renderer = inject(RENDERER);
-  const toHtml = pageRenderer(renderer, config.src, templateHelpers(false));
+  const toHtml = pageRenderer(renderer, config.src, templateHelpers);
 
   const transform = (source: string) => new Transform({
     transform: (_, __, done) => done(),

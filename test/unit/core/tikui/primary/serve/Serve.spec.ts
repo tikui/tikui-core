@@ -45,7 +45,7 @@ describe('Serve', () => {
   it('should serve the project and create its cache directory', async () => {
     await start(await freePort());
 
-    expect(await page()).toBe('<p>Index</p>');
+    expect(await page()).toBe('<p>Index</p><script src="/reload/reload.js"></script>');
     expect(fs.existsSync(path.resolve(project, '.tikui-cache'))).toBe(true);
     expect(console.log).toHaveBeenCalledWith(`Styles are available at http://localhost:${port}/`);
   });
@@ -70,7 +70,7 @@ describe('Serve', () => {
   it('should keep serving when the reload could not start', async () => {
     await start('invalid' as unknown as number);
 
-    expect(await page()).toBe('<p>Index</p>');
+    expect(await page()).toBe('<p>Index</p><script src="/reload/reload.js"></script>');
     expect(console.error).toHaveBeenCalledWith('Reload could not start, could not start Tikui app', expect.any(Error));
   });
 });

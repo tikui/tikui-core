@@ -7,7 +7,6 @@ import type { Renderer, TemplateHelpers } from '#core/tikui/domain/Renderer';
 const helpers: TemplateHelpers = {
   componentDoc: () => '',
   templateDoc: () => '',
-  reload: () => '',
 };
 
 const rendering = (html: Result<Error, string>): Renderer => ({
