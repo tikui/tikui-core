@@ -15,7 +15,6 @@ export interface Renderer {
 export interface TemplateHelpers {
   componentDoc: (markdown: string, options: ComponentOptions) => string;
   templateDoc: (markdown: string, options: TemplateOptions) => string;
-  reload: () => string;
 }
 
 export interface DocumentedFiles {

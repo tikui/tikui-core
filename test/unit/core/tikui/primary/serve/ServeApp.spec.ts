@@ -8,8 +8,8 @@ import { provideProject, temporaryProject } from '../../../../TikuiFixture';
 describe('ServeApp', () => {
   let server: Server;
 
-  const get = async (uri: string) => {
-    const response = await fetch(`http://localhost:${(server.address() as AddressInfo).port}${uri}`);
+  const get = async (uri: string, headers: Record<string, string> = {}) => {
+    const response = await fetch(`http://localhost:${(server.address() as AddressInfo).port}${uri}`, { headers });
     return { status: response.status, type: response.headers.get('content-type'), body: await response.text() };
   };
 
@@ -46,16 +46,20 @@ describe('ServeApp', () => {
     server.close();
   });
 
-  it('should render the index with the reload script', async () => {
+  it('should add the reload script once to a page with the reload filter', async () => {
     expect((await get('/')).body).toBe('<p>Index</p><script src="/reload/reload.js"></script>');
   });
 
+  it('should not add the reload script in an iframe, reloaded by its parent', async () => {
+    expect((await get('/', { 'Sec-Fetch-Dest': 'iframe' })).body).toBe('<p>Index</p>');
+  });
+
   it('should render the index of a directory', async () => {
-    expect((await get('/sub/')).body).toBe('<p>Sub</p>');
+    expect((await get('/sub/')).body).toBe('<p>Sub</p><script src="/reload/reload.js"></script>');
   });
 
   it('should render a page', async () => {
-    expect((await get('/sub/page.html')).body).toBe('<p>Page</p>');
+    expect((await get('/sub/page.html')).body).toBe('<p>Page</p><script src="/reload/reload.js"></script>');
   });
 
   it('should fail on a broken page', async () => {
@@ -81,7 +85,7 @@ describe('ServeApp', () => {
   });
 
   it('should include an ignored source in a page', async () => {
-    expect((await get('/include.html')).body).toBe('<p>Draft</p>');
+    expect((await get('/include.html')).body).toBe('<p>Draft</p><script src="/reload/reload.js"></script>');
   });
 
   it('should not find a malformed path', async () => {

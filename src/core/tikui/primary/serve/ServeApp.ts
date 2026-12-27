@@ -11,6 +11,11 @@ import { publicResources } from '../../secondary/resources/PublicResources';
 import { sassRenderer } from '../../secondary/sass/SassRenderer';
 import { RENDERER, TIKUI_CONFIG } from '../../TikuiKeys';
 import { templateHelpers } from '../filters/TemplateHelpers';
+import { withReloadScript } from './ReloadScript';
+
+const isInIframe = (req: Request): boolean => req.get('Sec-Fetch-Dest') === 'iframe';
+
+const toServedHtml = (req: Request, html: string): string => isInIframe(req) ? html : withReloadScript(html);
 
 const requestedFile = (uri: string): Result<Error, string> => Result.attempt(() => decodeURIComponent(uri))
   .map((file) => `.${file.replace(/\/$/, '/index.html')}`);
@@ -19,14 +24,14 @@ export const serveApp = (): Express => {
   const config = inject(TIKUI_CONFIG);
   const renderer = inject(RENDERER);
   const sassRender = sassRenderer(config);
-  const toHtml = pageRenderer(renderer, config.src, templateHelpers(true));
+  const toHtml = pageRenderer(renderer, config.src, templateHelpers);
   const serveSource = express.static(config.src);
   const app = express();
 
-  const renderPage = (res: Response, next: NextFunction) => (html: string): void => {
+  const renderPage = (req: Request, res: Response, next: NextFunction) => (html: string): void => {
     const page = existingFile(path.resolve(config.src, renderer.pageOf(html)))
       .filter((file) => !config.ignored.includes(file));
-    page.ifPresent((file) => res.send(toHtml(file).orThrow()));
+    page.ifPresent((file) => res.send(toServedHtml(req, toHtml(file).orThrow())));
     page.ifAbsent(next);
   };
 
@@ -41,16 +46,16 @@ export const serveApp = (): Express => {
 
   app.use(cors());
 
-  app.use(/^\/$/, (_, res: Response, next: NextFunction) => {
-    renderPage(res, next)('index.html');
+  app.use(/^\/$/, (req: Request, res: Response, next: NextFunction) => {
+    renderPage(req, res, next)('index.html');
   });
 
   app.use(/^(.+)\/$/, (req: Request, res: Response, next: NextFunction) => {
-    renderPage(res, next)(req.baseUrl.replace(/^\/(.+)$/, '$1/index.html'));
+    renderPage(req, res, next)(req.baseUrl.replace(/^\/(.+)$/, '$1/index.html'));
   });
 
   app.use(/^\/(.+).html$/, (req: Request, res: Response, next: NextFunction) => {
-    renderPage(res, next)(req.baseUrl.replace(/^\/(.+).html$/, '$1.html'));
+    renderPage(req, res, next)(req.baseUrl.replace(/^\/(.+).html$/, '$1.html'));
   });
 
   app.use(/^\/(.+).css$/, (req: Request, res: Response, next: NextFunction) => {

@@ -9,7 +9,6 @@ import type { TemplateHelpers } from '#core/tikui/domain/Renderer';
 const helpers: TemplateHelpers = {
   componentDoc: () => '<p>Component doc</p>',
   templateDoc: () => '<p>Template doc</p>',
-  reload: () => '',
 };
 
 describe('TikuiProvider', () => {

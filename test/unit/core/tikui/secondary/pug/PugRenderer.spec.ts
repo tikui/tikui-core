@@ -10,7 +10,6 @@ const renderer = pugRenderer({ basedir: fixtures, basedirs: [fixtures] });
 const helpers: TemplateHelpers = {
   componentDoc: (markdown, { filename }) => `<doc>${markdown.trim()} ${path.basename(filename)}</doc>`,
   templateDoc: () => '',
-  reload: () => '<script></script>',
 };
 
 const temporaryPug = (content: string): string => path.join(temporaryProject({ 'page.pug': content }), 'page.pug');
@@ -38,12 +37,15 @@ describe('Pug renderer', () => {
   });
 
   it('should give the helpers as filters', () => {
-    const page = temporaryPug('div\n  :reload\n  include:componentDoc /button/button.md');
+    const page = temporaryPug('div\n  include:componentDoc /button/button.md');
 
     const html = renderer.render(page, helpers).orThrow();
 
-    expect(html).toContain('<script></script>');
     expect(html).toMatch(/<doc>.+ button\.md<\/doc>/);
+  });
+
+  it('should accept the reload filter of the existing layouts', () => {
+    expect(renderer.render(temporaryPug('p Page\n:reload'), helpers).orThrow()).toBe('<p>Page</p>');
   });
 
   it('should fail to render a broken page', () => {
