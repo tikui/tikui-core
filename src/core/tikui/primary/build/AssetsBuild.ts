@@ -32,6 +32,7 @@ export const buildAssets = async (): Promise<void> => {
     expand: true,
     dot: true,
     junk: true,
+    ignores: (source) => config.ignored.includes(source),
     filter: [
       '**/*',
       '!**/*.scss',

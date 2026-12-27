@@ -15,6 +15,7 @@ export interface CopyOptions {
   dot?: boolean;
   junk?: boolean;
   filter?: string[];
+  ignores?: (relativePath: string) => boolean;
   rename?: (relativePath: string) => string;
   transform?: (src: string, dest: string, stats: Stats) => NodeJS.ReadWriteStream | undefined;
   onFileCopied?: (operation: CopyOperation) => void;
@@ -60,13 +61,14 @@ const globMatcher = (filter: string[], dot: boolean) => {
   return (posixPath: string): boolean => rules.reduce((kept, { negated, matches }) => matches(posixPath) ? !negated : kept, false);
 };
 
-const keeps = ({ dot = false, junk = false, filter }: CopyOptions) => {
+const keeps = ({ dot = false, junk = false, filter, ignores = () => false }: CopyOptions) => {
   const matchesFilter = filter ? globMatcher(filter, dot) : () => true;
   return ({ relativePath }: Entry): boolean => {
     const name = path.basename(relativePath);
     return (dot || !name.startsWith('.'))
       && (junk || !isJunk(name))
-      && matchesFilter(relativePath.split(path.sep).join(path.posix.sep));
+      && matchesFilter(relativePath.split(path.sep).join(path.posix.sep))
+      && !ignores(relativePath);
   };
 };
 

@@ -35,6 +35,15 @@ describe('PagesBuild', () => {
     expect(console.info).not.toHaveBeenCalled();
   });
 
+  it('should not render the ignored pages, which can still be included', async () => {
+    fs.writeFileSync(path.resolve(project, 'src', 'index.pug'), 'include sub/index.pug');
+
+    await build({ ignore: ['sub/**'] });
+
+    expect(fs.readFileSync(inDist('index.html'), 'utf-8')).toBe('<p>Sub</p>');
+    expect(fs.existsSync(inDist('sub'))).toBe(false);
+  });
+
   it('should show pages when verbose', async () => {
     await build({ verbose: true });
 

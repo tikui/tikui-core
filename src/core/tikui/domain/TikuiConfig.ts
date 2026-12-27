@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { Optional } from '#generic/functional/Optional';
 import { CodeLanguages } from './CodeLanguages';
+import { IgnoredSources } from './IgnoredSources';
 import type { PublicResource } from './PublicResource';
 
 export interface TikuiConfigProperties {
@@ -14,6 +15,7 @@ export interface TikuiConfigProperties {
   reloadPort?: number;
   verbose?: boolean;
   codeLanguages?: string[];
+  ignore?: string[];
 }
 
 export class TikuiConfig {
@@ -27,6 +29,7 @@ export class TikuiConfig {
   readonly #reloadPort: number;
   readonly #verbose: boolean;
   readonly #codeLanguages: CodeLanguages;
+  readonly #ignored: IgnoredSources;
 
   constructor({
     project,
@@ -39,6 +42,7 @@ export class TikuiConfig {
     reloadPort = 3030,
     verbose = false,
     codeLanguages,
+    ignore = [],
   }: TikuiConfigProperties) {
     this.#project = path.resolve(project);
     this.#documentation = Optional.ofUndefinable(documentation);
@@ -52,6 +56,7 @@ export class TikuiConfig {
     this.#codeLanguages = Optional.ofUndefinable(codeLanguages)
       .map((names) => CodeLanguages.of(names).orThrow())
       .orElseGet(() => CodeLanguages.all());
+    this.#ignored = IgnoredSources.of(this.src, ignore);
   }
 
   static of(properties: TikuiConfigProperties): TikuiConfig {
@@ -100,6 +105,10 @@ export class TikuiConfig {
 
   get codeLanguages(): CodeLanguages {
     return this.#codeLanguages;
+  }
+
+  get ignored(): IgnoredSources {
+    return this.#ignored;
   }
 
   #inProject(relativePath: string): string {

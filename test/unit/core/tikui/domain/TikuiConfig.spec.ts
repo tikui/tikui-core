@@ -19,6 +19,7 @@ describe('TikuiConfig', () => {
     expect(config.exposedResources).toEqual([]);
     expect(config.verbose).toBe(false);
     expect(config.codeLanguages.map((language) => language)).toEqual(['html', 'pug']);
+    expect(config.ignored.includes('tsconfig.json')).toBe(false);
   });
 
   it('should be configurable', () => {
@@ -33,6 +34,7 @@ describe('TikuiConfig', () => {
       expose: { 'exposition/assets': 'exposed' },
       verbose: true,
       codeLanguages: ['html'],
+      ignore: ['**/tsconfig.json'],
     });
 
     expect(config.documentation.orElse('')).toBe('tikui');
@@ -44,6 +46,7 @@ describe('TikuiConfig', () => {
     expect(config.exposedResources).toEqual([{ from: path.resolve(project, 'exposition', 'assets'), to: 'exposed', type: 'copy' }]);
     expect(config.verbose).toBe(true);
     expect(config.codeLanguages.map((language) => language)).toEqual(['html']);
+    expect(config.ignored.includes(path.resolve(project, 'sources', 'tsconfig.json'))).toBe(true);
   });
 
   it('should fail on an unknown code language', () => {
