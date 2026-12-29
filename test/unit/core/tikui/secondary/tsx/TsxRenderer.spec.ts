@@ -194,6 +194,173 @@ describe('TSX renderer', () => {
     });
   });
 
+  describe('Sources with their own packages', () => {
+    const renderWithOwnPreact = (content: string): string => {
+      const workspace = temporaryProject({ 'documentation/package.json': '{}', 'ui/src/index.page.tsx': content });
+      const project = path.join(workspace, 'documentation');
+      const src = path.join(workspace, 'ui', 'src');
+      const packages = path.join(workspace, 'ui', 'node_modules');
+      fs.symlinkSync(path.resolve('node_modules'), path.join(project, 'node_modules'), 'junction');
+      ['preact', 'preact-render-to-string'].forEach((name) => fs.cpSync(path.resolve('node_modules', name), path.join(packages, name), { recursive: true }));
+      fs.mkdirSync(path.join(packages, 'colors'));
+      fs.writeFileSync(path.join(packages, 'colors', 'index.js'), "exports.main = 'blue';");
+
+      return tsxRenderer({ project, src, bundledPackages: {} }).render(path.join(src, 'index.page.tsx'), helpers).orThrow();
+    };
+
+    it('should fail on the attributes lost by Preact', () => {
+      expect(() => renderWithOwnPreact("import { h } from 'preact'; export default () => h('a', { onClick: () => 1 });")).toThrow('Attribute onClick on <a> would be lost');
+    });
+
+    it('should use the hooks of the project Preact', () => {
+      expect(renderWithOwnPreact("import { useState } from 'preact/hooks'; export default () => <p>{useState('State')[0]}</p>;")).toBe('<!doctype html><p>State</p>');
+    });
+
+    it('should use the project Preact in a rendering made by the page', () => {
+      const html = renderWithOwnPreact("import { useState } from 'preact/hooks'; import { render } from 'preact-render-to-string'; const State = () => <i>{useState('State')[0]}</i>; export default () => <p title={render(<State />)} />;");
+
+      expect(html).toBe('<!doctype html><p title="&lt;i>State&lt;/i>"></p>');
+    });
+
+    it('should keep the other packages of the sources', () => {
+      expect(renderWithOwnPreact("import { main } from 'colors'; export default () => <p>{main}</p>;")).toBe('<!doctype html><p>blue</p>');
+    });
+  });
+
+  describe('Stack traces', () => {
+    const errorOf = (files: Record<string, string>): Error => {
+      const project = temporaryTsxProject(files);
+
+      return rendererOf(project).render(path.join(project, 'index.page.tsx'), helpers).fold({
+        error: (error) => error,
+        success: () => new Error('The page should fail'),
+      });
+    };
+
+    const locationsOf = ({ stack }: Error): string[] => String(stack)
+      .split('\n')
+      .flatMap((line) => line.match(/[\w-]+(?:\.\w+)*\.tsx.*:\d+:\d+/) ?? []);
+
+    const failing = [
+      'interface Props {',
+      '  name: string;',
+      '}',
+      '',
+      'export const Failing = ({ name }: Props) => {',
+      '  throw new Error(`Broken ${name}`);',
+      '};',
+    ].join('\n');
+
+    it('should give the file and the line of a page', () => {
+      const error = errorOf({ 'index.page.tsx': failing.replace('export const Failing =', 'export default') });
+
+      expect(error.message).toBe('Broken undefined');
+      expect(locationsOf(error)[0]).toBe('index.page.tsx:6:9');
+    });
+
+    it('should give the file and the line of an imported component', () => {
+      const error = errorOf({
+        'index.page.tsx': "import { Failing } from './shared/failing';\n\nexport default () => Failing({ name: 'component' });",
+        'shared/failing.tsx': failing,
+      });
+
+      expect(locationsOf(error).slice(0, 2)).toEqual(['failing.tsx:6:9', 'index.page.tsx:3:22']);
+      expect(error.stack).toContain(path.join('shared', 'failing.tsx:6:9'));
+    });
+
+    it('should give the file and the line of an error thrown when the page is loaded', () => {
+      expect(locationsOf(errorOf({ 'index.page.tsx': "\nthrow new Error('Loading');\nexport default () => <p />;" }))[0]).toBe('index.page.tsx:2:7');
+    });
+
+    it('should give the file and the line of the causes', () => {
+      const error = errorOf({
+        'index.page.tsx': "export default () => {\n  const cause = new Error('Cause');\n  cause.cause = cause;\n  throw new Error('Consequence', { cause });\n};",
+      });
+
+      expect(locationsOf(error)[0]).toBe('index.page.tsx:4:9');
+      expect(locationsOf(error.cause as Error)[0]).toBe('index.page.tsx:2:17');
+    });
+
+    it('should give the file and the line of an example', () => {
+      const project = temporaryTsxProject({ 'a.code.tsx': "\n\nexport default () => { throw new Error('Example'); };" });
+      const error = rendererOf(project).renderCode(path.join(project, 'a.code.tsx')).fold({
+        error: (error) => error,
+        success: () => new Error('The example should fail'),
+      });
+
+      expect(locationsOf(error)[0]).toBe('a.code.tsx:3:30');
+    });
+
+    it('should keep the path of linked sources', () => {
+      const project = temporaryTsxProject({ 'real/index.page.tsx': '', 'real/shared/failing.tsx': failing });
+      const src = path.join(project, 'src');
+      fs.symlinkSync(path.join(project, 'real'), src, 'junction');
+      fs.writeFileSync(path.join(src, 'index.page.tsx'), "import { Failing } from './shared/failing'; export default () => <Failing name=\"linked\" />;");
+      const error = tsxRenderer({ project, src, bundledPackages: {} }).render(path.join(src, 'index.page.tsx'), helpers).fold({
+        error: (error) => error,
+        success: () => new Error('The page should fail'),
+      });
+
+      expect(error.stack).toContain(`${path.join(src, 'shared', 'failing.tsx')}:6:9`);
+    });
+
+    it('should give the path of a source with special characters', () => {
+      const error = errorOf({
+        'index.page.tsx': "import { Failing } from './$1 é (old) %20 [a]+#/failing'; export default () => <Failing name=\"special\" />;",
+        '$1 é (old) %20 [a]+#/failing.tsx': failing,
+      });
+
+      expect(error.stack).toContain(`${path.join('$1 é (old) %20 [a]+#', 'failing.tsx')}:6:9`);
+    });
+
+    it('should give the file and the line of a page in a directory with special characters', () => {
+      const directory = '$1 é (old) %20 [a]+#';
+      const project = temporaryTsxProject({ [`${directory}/index.page.tsx`]: failing.replace('export const Failing =', 'export default') });
+      const error = rendererOf(project).render(path.join(project, directory, 'index.page.tsx'), helpers).fold({
+        error: (error) => error,
+        success: () => new Error('The page should fail'),
+      });
+
+      expect(error.stack).toContain(`${path.join(directory, 'index.page.tsx')}:6:9`);
+    });
+
+    it('should keep the error of a package with an invalid source map', () => {
+      const sourceMap = Buffer.from(JSON.stringify({ version: 3, sources: ['100%.ts'], names: [], mappings: 'AAAA' })).toString('base64');
+      const error = errorOf({
+        'index.page.tsx': "import { fail } from 'tikuidoc-fake/fail'; export default () => fail();",
+        'theme/fail.js': `export const fail = () => { throw new Error('Package'); };\n//# sourceMappingURL=data:application/json;base64,${sourceMap}`,
+      });
+
+      expect(error.message).toBe('Package');
+      expect(error.stack).toContain('100%.ts:1:1');
+    });
+
+    it('should keep the locations of the bundle without source', () => {
+      const error = errorOf({
+        'index.page.tsx': "export default () => { throw new Error('In /index.page.tsx.bundle.js:1:1 and ' + new Error().stack.match(/\\S+bundle\\.js:/)[0].replace('(', '') + 'unknown'); };",
+      });
+
+      expect(error.stack).toContain('In /index.page.tsx.bundle.js:1:1 and ');
+      expect(error.stack).toContain('index.page.tsx.bundle.js:unknown');
+      expect(locationsOf(error).at(1)).toMatch(/^index\.page\.tsx:1:\d+$/);
+    });
+
+    it('should keep an error without stack', () => {
+      const error = errorOf({ 'index.page.tsx': "export default () => { const error = new Error('Bare'); delete error.stack; throw error; };" });
+
+      expect(error.message).toBe('Bare');
+      expect(error.stack).toBeUndefined();
+    });
+
+    it('should not change the source maps support of the process', () => {
+      const before = process.sourceMapsEnabled;
+
+      errorOf({ 'index.page.tsx': "throw new Error('Loading');" });
+
+      expect(process.sourceMapsEnabled).toBe(before);
+    });
+  });
+
   describe('Examples', () => {
     const renderCode = (code: string) => {
       const project = temporaryTsxProject({ 'a.code.tsx': code });
