@@ -34,5 +34,17 @@ describe('Tikui', () => {
 
       shouldShowTsxComponent();
     });
+
+    it('Should be shown in a TSX page of the same folder', () => {
+      cy.visit('http://localhost:3005/tsx-component/');
+
+      shouldShowTsxComponent();
+    });
+
+    it('Should be shown by a module of another folder', () => {
+      cy.visit('http://localhost:3005/tsx-module.html');
+
+      shouldShowTsxComponent();
+    });
   });
 })
