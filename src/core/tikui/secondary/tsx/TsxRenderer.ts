@@ -49,10 +49,10 @@ export const tsxRenderer = ({ project, src, bundledPackages }: TsxRendererOption
     ],
     render: (page, helpers) => Result.attempt(() => {
       const runtime = runtimeOf();
-      const { module, resolve } = tsxHelpers(runtime, src, helpers);
-      const html = withoutEventHandlers(runtime.preact.options, () => runtime.render(runtime.preact.h(loadComponent(runtime, { file: page, helpers: module, bundledPackages }), null)));
+      const tsx = tsxHelpers(runtime, { src, page, helpers });
+      const html = withoutEventHandlers(runtime.preact.options, () => runtime.render(runtime.preact.h(loadComponent(runtime, { file: page, helpers: tsx, bundledPackages }), null)));
 
-      return `<!doctype html>${resolve(html)}`;
+      return `<!doctype html>${tsx.resolve(html)}`;
     }),
     documentedBy: (markdown) => ({
       code: markdown.replace(MARKDOWN_EXTENSION, '.code.tsx'),
@@ -60,9 +60,9 @@ export const tsxRenderer = ({ project, src, bundledPackages }: TsxRendererOption
     }),
     renderCode: (code) => Result.attempt(() => {
       const runtime = runtimeOf();
-      const { module } = tsxHelpers(runtime, src, EXAMPLE_HELPERS);
+      const tsx = tsxHelpers(runtime, { src, page: code, helpers: EXAMPLE_HELPERS });
       return withoutEventHandlers(runtime.preact.options, () => runtime.renderPretty(
-        runtime.preact.h(loadComponent(runtime, { file: code, helpers: module, bundledPackages }), null),
+        runtime.preact.h(loadComponent(runtime, { file: code, helpers: tsx, bundledPackages }), null),
         {},
         { pretty: true, jsx: false },
       ));

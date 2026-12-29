@@ -174,7 +174,14 @@ A layout is a component of your project receiving the content as `children`.
 - `<ComponentDoc src="button/button.md" height={300} />`: the documentation of a component, `height` is optional.
 - `<TemplateDoc src="template/template.md" />`: the documentation of a template.
 
-`src` is relative to the source directory. Pug pages can also document TSX components with `include:componentDoc`. The build fails when a component has both a Pug and a TSX example.
+`src` is resolved as in Pug:
+
+- a path starting with `/` is relative to the source directory: `/atom/button/button.md`;
+- any other path is relative to the file where it is written, a page or a module it imports: `button/button.md`, `./button/button.md` or `../molecule/card/card.md`.
+
+Only JSX gives the file where it is written: with `h(ComponentDoc, { src })`, or in a package already compiled to JavaScript, a relative `src` is resolved from the page. Use a path starting with `/` there.
+
+Pug pages can also document TSX components with `include:componentDoc`. The build fails when a component has both a Pug and a TSX example.
 
 #### Documentation packages
 
