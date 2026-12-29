@@ -196,6 +196,7 @@ The `tikuidoc-*` package set in `documentation` can give TSX files, such as layo
   <script src="[[TIKUI_BASEPATH]]menu.js"></script>
   ```
 
+- The pages always use the `preact` and `preact-render-to-string` installed in the project, even when the sources have their own `node_modules`, as in a monorepo. A package compiled to JavaScript which depends on Preact still uses the copy it finds: keep a single one.
 - State and effects never run again after the first rendering.
 - `import.meta.url`, `__dirname`, `__filename` and top-level `await` are not available.
 - `@tikui/core/tsx` only exists while Tikui renders the pages: a file importing it can not be loaded by another tool, such as Vitest or Storybook. Import it in the pages, not in the components.

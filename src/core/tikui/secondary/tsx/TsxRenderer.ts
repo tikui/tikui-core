@@ -1,9 +1,8 @@
 import { Optional } from '#generic/functional/Optional';
 import { Result } from '#generic/functional/Result';
 import type { Renderer, TemplateHelpers } from '../../domain/Renderer';
-import { withoutEventHandlers } from './EventHandlers';
 import { tsxHelpers } from './TsxHelpers';
-import { loadComponent } from './TsxModule';
+import { renderModule } from './TsxModule';
 import { tsxRuntime, type TsxRuntime } from './TsxRuntime';
 
 export interface TsxRendererOptions {
@@ -50,7 +49,7 @@ export const tsxRenderer = ({ project, src, bundledPackages }: TsxRendererOption
     render: (page, helpers) => Result.attempt(() => {
       const runtime = runtimeOf();
       const tsx = tsxHelpers(runtime, { src, page, helpers });
-      const html = withoutEventHandlers(runtime.preact.options, () => runtime.render(runtime.preact.h(loadComponent(runtime, { file: page, helpers: tsx, bundledPackages }), null)));
+      const html = renderModule(runtime, { src, file: page, helpers: tsx, bundledPackages }, (component) => runtime.render(component));
 
       return `<!doctype html>${tsx.resolve(html)}`;
     }),
@@ -61,8 +60,8 @@ export const tsxRenderer = ({ project, src, bundledPackages }: TsxRendererOption
     renderCode: (code) => Result.attempt(() => {
       const runtime = runtimeOf();
       const tsx = tsxHelpers(runtime, { src, page: code, helpers: EXAMPLE_HELPERS });
-      return withoutEventHandlers(runtime.preact.options, () => runtime.renderPretty(
-        runtime.preact.h(loadComponent(runtime, { file: code, helpers: tsx, bundledPackages }), null),
+      return renderModule(runtime, { src, file: code, helpers: tsx, bundledPackages }, (component) => runtime.renderPretty(
+        component,
         {},
         { pretty: true, jsx: false },
       ));

@@ -24,6 +24,7 @@ export abstract class Result<Err, Value> {
 
   abstract fold<To>(folded: Folded<Err, Value, To>): To;
   abstract map<To>(transform: (value: Value) => To): Result<Err, To>;
+  abstract mapError<To>(transform: (error: Err) => To): Result<To, Value>;
   abstract flatMap<To>(transform: (value: Value) => Result<Err, To>): Result<Err, To>;
   abstract orThrow(): Value;
   abstract isError(): boolean;
@@ -44,6 +45,10 @@ class Failure<Err, Value> extends Result<Err, Value> {
 
   map<To>(): Result<Err, To> {
     return Result.error(this.#error);
+  }
+
+  mapError<To>(transform: (error: Err) => To): Result<To, Value> {
+    return Result.error(transform(this.#error));
   }
 
   flatMap<To>(): Result<Err, To> {
@@ -77,6 +82,10 @@ class Success<Err, Value> extends Result<Err, Value> {
 
   map<To>(transform: (value: Value) => To): Result<Err, To> {
     return Result.success(transform(this.#value));
+  }
+
+  mapError<To>(): Result<To, Value> {
+    return Result.success(this.#value);
   }
 
   flatMap<To>(transform: (value: Value) => Result<Err, To>): Result<Err, To> {

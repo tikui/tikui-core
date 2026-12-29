@@ -24,6 +24,10 @@ describe('Result', () => {
       expect(success.flatMap((value) => Result.success(value + 1)).orThrow()).toBe(3);
       expect(success.flatMap(() => Result.error<Error, number>(new Error('flat'))).fold(folded)).toBe('error: flat');
     });
+
+    it('should keep its value when its error is mapped', () => {
+      expect(success.mapError(({ message }) => new Error(`mapped ${message}`)).fold(folded)).toBe('success: 2');
+    });
   });
 
   describe('Error', () => {
@@ -41,6 +45,10 @@ describe('Result', () => {
     it('should keep its error when mapped', () => {
       expect(failure.map((value) => value * 3).fold(folded)).toBe('error: broken');
       expect(failure.flatMap((value) => Result.success(value)).fold(folded)).toBe('error: broken');
+    });
+
+    it('should map its error', () => {
+      expect(failure.mapError(({ message }) => new Error(`mapped ${message}`)).fold(folded)).toBe('error: mapped broken');
     });
 
     it('should throw its error', () => {
