@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import path from 'node:path';
 import { provideTikui } from '#core/tikui/TikuiProvider';
 import { inject } from '#core/tikui/injections';
-import { RENDERERS, TIKUI_CONFIG } from '#core/tikui/TikuiKeys';
+import { HTML_TO_PUG, RENDERERS, TIKUI_CONFIG } from '#core/tikui/TikuiKeys';
 import { fakeTikuiConfig, provideProject, temporaryTsxProject } from '../../TikuiFixture';
 import type { TemplateHelpers } from '#core/tikui/domain/Renderer';
 
@@ -24,6 +24,12 @@ describe('TikuiProvider', () => {
     provideTikui(fakeTikuiConfig());
 
     expect(inject(RENDERERS).templates).toEqual(['**/*.pug', '**/*.tsx']);
+  });
+
+  it('should provide the conversion from HTML to Pug', () => {
+    provideTikui(fakeTikuiConfig());
+
+    expect(inject(HTML_TO_PUG)('<p class="text">Text</p>')).toBe('\np.text Text');
   });
 
   it('should bundle the documentation theme in the TSX pages', () => {
