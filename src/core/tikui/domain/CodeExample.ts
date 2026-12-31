@@ -1,6 +1,6 @@
 import escapeHtml from 'escape-html';
-import { htmlToPug } from '@johnsoncodehk/html2pug';
 import type { CodeLanguage, CodeLanguages } from './CodeLanguages';
+import type { HtmlToPug } from './HtmlToPug';
 
 type CodeExampleProperties = Record<CodeLanguage, string>;
 
@@ -23,7 +23,7 @@ export class CodeExample {
     return new CodeExample(properties);
   }
 
-  static fromHtml(html: string): CodeExample {
+  static fromHtml(html: string, htmlToPug: HtmlToPug): CodeExample {
     return CodeExample.of({ html, pug: htmlToPug(html) });
   }
 

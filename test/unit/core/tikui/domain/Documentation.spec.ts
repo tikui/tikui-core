@@ -30,18 +30,20 @@ const parts: DocumentationParts = {
   code: ({ htmlCode, pugCode, htmlRaw, pugRaw }) => `code(${htmlCode}, ${pugCode}, ${htmlRaw}, ${pugRaw})`,
 };
 
+const htmlToPug = (): string => '\nb Bold';
+
 const example = '<b>Bold</b>';
 const button = path.resolve(fixtures, 'button', 'button.md');
 
 describe('Documentation', () => {
-  const docUtils = documentationUtils(renderer(Result.success(example)), fixtures);
+  const docUtils = documentationUtils(renderer(Result.success(example)), htmlToPug, fixtures);
 
   it('should link to the render page from the base path', () => {
     expect(docUtils('', button).render((src) => src)).toBe('[[TIKUI_BASEPATH]]button/button.render.html');
   });
 
   it('should link to the page chosen by the renderer', () => {
-    const docUtilsOfHtm = documentationUtils(renderer(Result.success(example), '.htm'), fixtures);
+    const docUtilsOfHtm = documentationUtils(renderer(Result.success(example), '.htm'), htmlToPug, fixtures);
 
     expect(docUtilsOfHtm('', button).render((src) => src)).toBe('[[TIKUI_BASEPATH]]button/button.render.htm');
   });
@@ -78,7 +80,7 @@ describe('Documentation', () => {
   });
 
   it('should fail when the code example does not render', () => {
-    const failing = documentationUtils(renderer(Result.error(new Error('Broken code'))), fixtures);
+    const failing = documentationUtils(renderer(Result.error(new Error('Broken code'))), htmlToPug, fixtures);
 
     expect(() => componentDocumentation(failing, parts, CodeLanguages.all())('', { filename: button })).toThrow('Broken code');
   });

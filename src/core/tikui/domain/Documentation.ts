@@ -8,6 +8,7 @@ import { toPosixPath } from '#generic/file/PathUtil';
 import { linkTo } from './PageRenderer';
 import { CodeExample, type CodeBlock } from './CodeExample';
 import type { CodeLanguages } from './CodeLanguages';
+import type { HtmlToPug } from './HtmlToPug';
 import type { Renderers } from './Renderers';
 
 export interface ComponentOptions {
@@ -69,7 +70,7 @@ const singleCodeOf = (markdown: string, files: string[]): Result<Error, Optional
     : Result.success(Optional.ofUndefinable(existing.at(0)));
 };
 
-export const documentationUtils = (renderers: Renderers, sourceDir: string) => (markdown: string, filename: string): DocUtils => {
+export const documentationUtils = (renderers: Renderers, htmlToPug: HtmlToPug, sourceDir: string) => (markdown: string, filename: string): DocUtils => {
   const documented = path.resolve(filename);
   const files = renderers.documentedBy(documented);
   const codeFiles = files.map(({ code }) => code);
@@ -77,7 +78,7 @@ export const documentationUtils = (renderers: Renderers, sourceDir: string) => (
 
   return {
     code: (code) => singleCodeOf(documented, codeFiles).orThrow()
-      .map((file) => renderers.renderCode(file).map(CodeExample.fromHtml).map(code).orThrow())
+      .map((file) => renderers.renderCode(file).map((html) => CodeExample.fromHtml(html, htmlToPug)).map(code).orThrow())
       .orElseGet(() => 'Please provide a code file: ' + codeFiles.join(' or ')),
     render: (render) => Optional.ofUndefinable(renderFiles.find((file) => renderers.isPage(file)))
       .flatMap((file) => renderers.htmlOf(file))

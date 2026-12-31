@@ -29,9 +29,9 @@ describe('CodeExample', () => {
   });
 
   it('should build the Pug zone from the HTML', () => {
-    const fromHtml = CodeExample.fromHtml('<p class="text">Text</p>');
+    const fromHtml = CodeExample.fromHtml('<p class="text">Text</p>', (html) => `\npug of ${html}`);
 
     expect(fromHtml.html).toBe('<p class="text">Text</p>');
-    expect(fromHtml.escapedPug).toBe('p.text Text');
+    expect(fromHtml.pug).toBe('\npug of <p class="text">Text</p>');
   });
 });
