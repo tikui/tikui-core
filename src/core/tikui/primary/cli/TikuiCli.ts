@@ -6,6 +6,7 @@ import { rimrafSync } from 'rimraf';
 import { Command } from 'commander';
 import fs from 'node:fs';
 import { currentTikuiConfig } from '../../secondary/config/TikuiConfigLoader';
+import { FailedExecutions } from './FailedExecutions';
 
 const config = currentTikuiConfig();
 
@@ -26,10 +27,7 @@ const failuresOf = (errors: unknown): unknown => {
     return errors;
   }
 
-  return errors
-    .filter(({ killed }: CloseEvent) => !killed)
-    .map(({ command, exitCode }: CloseEvent) => `${command.name} exited with code ${exitCode}`)
-    .join(', ');
+  return FailedExecutions.of(errors).describe();
 };
 
 const filterInterruptionErrorFor = (subject: string) => async (errors: unknown) => {
@@ -70,11 +68,9 @@ const build = () => {
     { command: ordered(ASSETS_BUILD, PAGES_BUILD), name: 'pages' },
   ]);
   result.then().catch((executions: CloseEvent[]): void => {
-    const firstCode = executions
-      .map((execution) => execution.exitCode)
-      .find((code): code is number => typeof code === 'number' && code > 0);
-    console.error('Build failed, first error code found:', firstCode);
-    return process.exit(firstCode);
+    const failures = FailedExecutions.of(executions);
+    console.error('Build failed with following errors:', failures.describe());
+    return process.exit(failures.exitCode());
   });
 };
 
